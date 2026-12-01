@@ -3603,20 +3603,6 @@ static gentity_t *G_Build( gentity_t *builder, buildable_t buildable, vec3_t ori
     G_SetBuildableAnim( built, BANIM_CONSTRUCT1, qtrue );
 
   trap_LinkEntity( built );
-  
-  
-  if( builder->client ) 
-  {
-     builder->client->pers.statscounters.structsbuilt++;
-     if( builder->client->pers.teamSelection == PTE_ALIENS ) 
-     {
-       level.alienStatsCounters.structsbuilt++;
-     }
-     else if( builder->client->pers.teamSelection == PTE_HUMANS )
-     {
-       level.humanStatsCounters.structsbuilt++;
-     }
-  }
 
   if( builder->client ) {
     G_TeamCommand( builder->client->pers.teamSelection,

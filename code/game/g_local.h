@@ -327,54 +327,6 @@ typedef struct connectionRecord_s
   int       ptrCode;
 } connectionRecord_t;
 
-typedef struct
-{
-  short kills;
-  short deaths;
-  short feeds;
-  short suicides;
-  short assists;
-  int dmgdone;
-  int ffdmgdone;
-  int structdmgdone;
-  short structsbuilt;
-  short repairspoisons;
-  short structskilled;
-  int timealive;
-  int timeinbase;
-  short headshots;
-  int hits;
-  int hitslocational;
-  short teamkills;
-  int dretchbasytime;
-  int jetpackusewallwalkusetime;
-  int timeLastViewed;
-} statsCounters_t;
-
-typedef struct
-{
-  int kills;
-  int deaths;
-  int feeds;
-  int suicides;
-  int assists;
-  long dmgdone;
-  long ffdmgdone;
-  long structdmgdone;
-  int structsbuilt;
-  int repairspoisons;
-  int structskilled;
-  long timealive;
-  long timeinbase;
-  int headshots;
-  long hits;
-  long hitslocational;
-  int teamkills;
-  long dretchbasytime;
-  long jetpackusewallwalkusetime;
-  long timeLastViewed;
-} statsCounters_level;
-
 // client data that stays across multiple respawns, but is cleared
 // on each level change or team change at ClientBegin()
 typedef struct
@@ -427,7 +379,6 @@ typedef struct
   qbool            designatedBuilder;
   qbool            firstConnect;        // This is the first map since connect
   qbool            useUnlagged;
-  statsCounters_t     statscounters;
   int voted;
   int teamVoted;
 
@@ -781,9 +732,6 @@ typedef struct
   int               lastTeamUnbalancedTime;
   int               numTeamWarnings;  
   int               lastMsgTime;
-  
-  statsCounters_level alienStatsCounters;
-  statsCounters_level humanStatsCounters;
 
   qbool denyMapRestart;
 
@@ -838,7 +786,6 @@ void      G_LeaveTeam( gentity_t *self );
 void      G_ChangeTeam( gentity_t *ent, pTeam_t newTeam );
 void      SanitizeString( const char *in, char *out );
 void      G_PrivateMessage( gentity_t *ent );
-char      *G_statsString( statsCounters_t *sc, pTeam_t *pt );
 void      G_RevertVote( gclient_t *client );
 void      Cmd_Share_f( gentity_t *ent );
 void      Cmd_Donate_f( gentity_t *ent );

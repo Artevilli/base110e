@@ -3656,8 +3656,6 @@ qbool G_admin_help( gentity_t *ent, int skiparg )
       strcat( additional, " /m" );
     if( ent && g_actionPrefix.string[0] )
       strcat( additional, " /me /mt /me_team" );
-    if( ent && g_myStats.integer )
-      strcat( additional, " /mystats" );
     if( ent && ent->client )
     {
       if( ent->client->pers.designatedBuilder )

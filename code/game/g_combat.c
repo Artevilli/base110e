@@ -115,20 +115,6 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
       killerName = attacker->client->pers.netname;
       tk = ( attacker != self && attacker->client->ps.stats[ STAT_PTEAM ] 
         == self->client->ps.stats[ STAT_PTEAM ] );
-
-      if( attacker != self && attacker->client->ps.stats[ STAT_PTEAM ]  == self->client->ps.stats[ STAT_PTEAM ] ) 
-      {
-        attacker->client->pers.statscounters.teamkills++;
-        if( attacker->client->pers.teamSelection == PTE_ALIENS ) 
-        {
-          level.alienStatsCounters.teamkills++;
-        }
-        else if( attacker->client->pers.teamSelection == PTE_HUMANS )
-        {
-          level.humanStatsCounters.teamkills++;
-        }
-      }
-
     }
     else
       killerName = "<non-client>";
@@ -184,15 +170,6 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
   self->enemy = attacker;
 
   self->client->ps.persistant[ PERS_KILLED ]++;
-  self->client->pers.statscounters.deaths++;
-  if( self->client->pers.teamSelection == PTE_ALIENS ) 
-  {
-    level.alienStatsCounters.deaths++;
-  }
-  else if( self->client->pers.teamSelection == PTE_HUMANS )
-  {
-     level.humanStatsCounters.deaths++;
-  }
 
   if( attacker && attacker->client )
   {
@@ -260,29 +237,7 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
       AddScore( attacker, 1 );
 
       attacker->client->lastKillTime = level.time;
-      attacker->client->pers.statscounters.kills++;
-      if( attacker->client->pers.teamSelection == PTE_ALIENS ) 
-      {
-        level.alienStatsCounters.kills++;
-      }
-      else if( attacker->client->pers.teamSelection == PTE_HUMANS )
-      {
-         level.humanStatsCounters.kills++;
-      }
      }
-    
-    if( attacker == self )
-    {
-      attacker->client->pers.statscounters.suicides++;
-      if( attacker->client->pers.teamSelection == PTE_ALIENS ) 
-      {
-        level.alienStatsCounters.suicides++;
-      }
-      else if( attacker->client->pers.teamSelection == PTE_HUMANS )
-      {
-        level.humanStatsCounters.suicides++;
-      }
-    }
   }
   else if( attacker->s.eType != ET_BUILDABLE )
     AddScore( self, -1 );
@@ -297,20 +252,10 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
     if( self->client->ps.stats[ STAT_PTEAM ] == PTE_HUMANS ) 
     {
       trap_Cvar_Set( "g_alienKills", va( "%d", g_alienKills.integer + 1 ) );
-      if( g_alienStage.integer < 2 )
-      {
-        self->client->pers.statscounters.feeds++;
-        level.humanStatsCounters.feeds++;
-      }
     }
     else if( self->client->ps.stats[ STAT_PTEAM ] == PTE_ALIENS )
     {
       trap_Cvar_Set( "g_humanKills", va( "%d", g_humanKills.integer + 1 ) );
-      if( g_humanStage.integer < 2 )
-      {
-        self->client->pers.statscounters.feeds++;
-        level.alienStatsCounters.feeds++;
-      }
     }
   }
 
@@ -335,11 +280,6 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
           continue;
 
         percentDamage = (float)self->credits[ i ] / totalDamage;
-        if( percentDamage > 0 && percentDamage < 1)
-        {
-          player->client->pers.statscounters.assists++;
-          level.humanStatsCounters.assists++;
-        }
 
         //add credit
         G_AddCreditToClient( player->client,
@@ -372,12 +312,7 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
           break;
 
         percentDamage = (float)self->credits[ i ] / totalDamage;
-         if( percentDamage > 0 && percentDamage < 1)
-         {
-            player->client->pers.statscounters.assists++;
-            level.alienStatsCounters.assists++;
-         }
-    
+
         frags = (int)floor( humanValue * percentDamage);
 
         if( frags > 0 )
@@ -836,11 +771,6 @@ static float G_CalcDamageModifier( vec3_t point, gentity_t *targ, gentity_t *att
   }
   else
   {
-    if( attacker && attacker->client )
-    {
-      attacker->client->pers.statscounters.hitslocational++;
-      level.alienStatsCounters.hitslocational++;
-    }
     for( i = 0; i < g_numDamageRegions[ class ]; i++ )
     {
       qbool rotationBound;
@@ -865,12 +795,6 @@ static float G_CalcDamageModifier( vec3_t point, gentity_t *targ, gentity_t *att
             ( targ->client->ps.pm_flags & PMF_DUCKED ) ) )
         modifier *= g_damageRegions[ class ][ i ].modifier;
     }    
-    
-    if( attacker && attacker->client && modifier == 2 )
-    {
-      attacker->client->pers.statscounters.headshots++;
-      level.alienStatsCounters.headshots++;
-    }
 
     for( i = UP_NONE + 1; i < UP_NUM_UPGRADES; i++ )
     {
@@ -1180,8 +1104,6 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
         targ->client->ps.stats[ STAT_STATE ] |= SS_POISONED;
         targ->client->lastPoisonTime = level.time;
         targ->client->lastPoisonClient = attacker;
-        attacker->client->pers.statscounters.repairspoisons++;
-        level.alienStatsCounters.repairspoisons++;
       }
     }
   }
@@ -1206,63 +1128,6 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 
   if( take )
   {
-    //Increment some stats counters
-    if( attacker && attacker->client )
-    {
-      if( targ->biteam == attacker->client->pers.teamSelection || OnSameTeam( targ, attacker ) ) 
-      {
-        attacker->client->pers.statscounters.ffdmgdone += takeNoOverkill;
-        if( attacker->client->pers.teamSelection == PTE_ALIENS ) 
-        {
-          level.alienStatsCounters.ffdmgdone+=takeNoOverkill;
-        }
-        else if( attacker->client->pers.teamSelection == PTE_HUMANS )
-        {
-          level.humanStatsCounters.ffdmgdone+=takeNoOverkill;
-        }
-      }
-      else if( targ->s.eType == ET_BUILDABLE )
-      {
-        attacker->client->pers.statscounters.structdmgdone += takeNoOverkill;
-            
-        if( attacker->client->pers.teamSelection == PTE_ALIENS ) 
-        {
-          level.alienStatsCounters.structdmgdone+=takeNoOverkill;
-        }
-        else if( attacker->client->pers.teamSelection == PTE_HUMANS )
-        {
-          level.humanStatsCounters.structdmgdone+=takeNoOverkill;
-        }
-            
-        if( targ->health > 0 && ( targ->health - take ) <=0 )
-        {
-          attacker->client->pers.statscounters.structskilled++;
-          if( attacker->client->pers.teamSelection == PTE_ALIENS ) 
-          {
-            level.alienStatsCounters.structskilled++;
-          }
-          else if( attacker->client->pers.teamSelection == PTE_HUMANS )
-          {
-            level.humanStatsCounters.structskilled++;
-          }
-        }
-      }
-      else if( targ->client )
-      {
-        attacker->client->pers.statscounters.dmgdone +=takeNoOverkill;
-        attacker->client->pers.statscounters.hits++;
-        if( attacker->client->pers.teamSelection == PTE_ALIENS ) 
-        {
-          level.alienStatsCounters.dmgdone+=takeNoOverkill;
-        }
-        else if( attacker->client->pers.teamSelection == PTE_HUMANS )
-        {
-          level.humanStatsCounters.dmgdone+=takeNoOverkill;
-        }
-      }
-    }
-
-    
     //Do the damage
     targ->health = targ->health - take;
 

@@ -872,8 +872,6 @@ void cancelBuildFire( gentity_t *ent )
       bHealth = BG_FindHealthForBuildable( traceEnt->s.modelindex );
 
       traceEnt->health += HBUILD_HEALRATE;
-      ent->client->pers.statscounters.repairspoisons++;
-      level.humanStatsCounters.repairspoisons++;
 
       if( traceEnt->health > bHealth )
         traceEnt->health = bHealth;
