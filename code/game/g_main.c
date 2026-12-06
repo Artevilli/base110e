@@ -511,10 +511,6 @@ static void G_InitGame( int levelTime, int randomSeed, int restart )
   // we're done with g_mapConfigs, so reset this for the next map
   trap_Cvar_Set( "g_mapConfigsLoaded", "0" );
 
-  if ( g_admin.string[ 0 ] ) {
-    G_admin_readconfig( NULL, 0 );
-  }
-
   // initialize all entities for this game
   memset( g_entities, 0, MAX_GENTITIES * sizeof( g_entities[ 0 ] ) );
   level.gentities = g_entities;
@@ -538,9 +534,6 @@ static void G_InitGame( int levelTime, int randomSeed, int restart )
     &level.clients[ 0 ].ps, sizeof( level.clients[ 0 ] ) );
 
   trap_SetConfigstring( CS_INTERMISSION, "0" );
-
-  // update maplog
-  G_admin_maplog_update( );
 
   // test to see if a custom buildable layout will be loaded
   G_LayoutSelect( );
@@ -643,9 +636,6 @@ static void G_ShutdownGame( int restart )
 
   // write all the client session data so we can get it back
   G_WriteSessionData( );
-
-  G_admin_cleanup( );
-  G_admin_namelog_cleanup( );
 
   level.restarted = qfalse;
   level.surrenderTeam = PTE_NONE;
@@ -1629,39 +1619,6 @@ void ExitLevel( void )
 
 /*
 =================
-G_AdminsPrintf
-
-Print to all active admins, and the logfile with a time stamp if it is open, and to the console
-=================
-*/
-void QDECL
-G_AdminsPrintf(const char *fmt, ...)
-{
-  va_list argptr;
-  char string[BIG_INFO_STRING];
-  gentity_t *tempent;
-  int j;
-
-  va_start(argptr, fmt);
-  Q_vsprintf(string, fmt,argptr);
-  va_end(argptr);
-
-  for(j = 0;j < level.maxclients;j++)
-  {
-    tempent = &g_entities[j];
-
-    if (G_admin_permission(tempent, ADMF_ADMINCHAT)) 
-    {
-       trap_SendServerCommand(tempent - g_entities, va("print \"^6[Admins]^7 %s\"", string)); 
-    }
-  }
-
-  G_LogPrintf("%s", string);
-}
-
-
-/*
-=================
 G_LogPrintf
 
 Print to the logfile with a time stamp if it is open
@@ -2006,7 +1963,6 @@ CheckExitRules(void)
       G_BroadcastServerCommand(-1, "print \"Timelimit hit\n\"");
       trap_SetConfigstring(CS_WINNER, "Stalemate");
       LogExit("Timelimit hit.");
-      G_admin_maplog_result("t");
       return;
     }
     else if (level.time - level.startTime >= (g_timelimit.integer - 5) * 60000 && timelimitWarning < TW_CLOSE)
@@ -2032,7 +1988,6 @@ CheckExitRules(void)
     G_BroadcastServerCommand(-1, "print \"Humans win\n\"");
     trap_SetConfigstring(CS_WINNER, "Humans Win");
     LogExit("Humans win.");
-    G_admin_maplog_result("h");
   }
   else if (level.uncondAlienWin || ((level.time > level.startTime + 1000) && (level.numHumanSpawns == 0) && (level.numLiveHumanClients == 0)))
   {
@@ -2041,7 +1996,6 @@ CheckExitRules(void)
     G_BroadcastServerCommand(-1, "print \"Aliens win\n\"");
     trap_SetConfigstring(CS_WINNER, "Aliens Win");
     LogExit("Aliens win.");
-    G_admin_maplog_result("a");
   }
 }
 

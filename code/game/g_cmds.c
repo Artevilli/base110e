@@ -354,55 +354,6 @@ char *ConcatArgs( int start )
 
   return line;
 }
-
-/*
-==================
-G_Flood_Limited
-
-Determine whether a user is flood limited, and adjust their flood demerits
-==================
-*/
-
-qbool G_Flood_Limited( gentity_t *ent )
-{
-  int millisSinceLastCommand;
-  int maximumDemerits;
-
-  // This shouldn't be called if g_floodMinTime isn't set, but handle it anyway.
-  if( !g_floodMinTime.integer )
-    return qfalse;
-  
-  if( level.paused ) //Doesn't work when game is paused, so disable
-    return qfalse;
-  
-  // Do not limit admins with no censor/flood flag
-  if( G_admin_permission( ent, ADMF_NOCENSORFLOOD ) )
-   return qfalse;
-  
-  millisSinceLastCommand = level.time - ent->client->pers.lastFloodTime;
-  if( millisSinceLastCommand < g_floodMinTime.integer )
-    ent->client->pers.floodDemerits += ( g_floodMinTime.integer - millisSinceLastCommand );
-  else
-  {
-    ent->client->pers.floodDemerits -= ( millisSinceLastCommand - g_floodMinTime.integer );
-    if( ent->client->pers.floodDemerits < 0 )
-      ent->client->pers.floodDemerits = 0;
-  }
-
-  ent->client->pers.lastFloodTime = level.time;
-
-  // If g_floodMaxDemerits == 0, then we go against g_floodMinTime^2.
-  
-  if( !g_floodMaxDemerits.integer )
-     maximumDemerits = g_floodMinTime.integer * g_floodMinTime.integer / 1000;
-  else
-     maximumDemerits = g_floodMaxDemerits.integer;
-
-  if( ent->client->pers.floodDemerits > maximumDemerits )
-     return qtrue;
-
-  return qfalse;
-}
   
 /*
 ==================
@@ -668,8 +619,7 @@ void G_ChangeTeam( gentity_t *ent, pTeam_t newTeam )
 
   // under certain circumstances, clients can keep their kills and credits
   // when switching teams
-  if( G_admin_permission( ent, ADMF_TEAMCHANGEFREE ) ||
-    ( g_teamImbalanceWarnings.integer && isFixingImbalance ) ||
+  if( ( g_teamImbalanceWarnings.integer && isFixingImbalance ) ||
     ( ( oldTeam == PTE_HUMANS || oldTeam == PTE_ALIENS )
     && ( level.time - ent->client->pers.teamChangeTime ) > 60000 ) )
   {
@@ -685,22 +635,6 @@ void G_ChangeTeam( gentity_t *ent, pTeam_t newTeam )
   }
   
   ent->client->ps.persistant[ PERS_KILLED ] = 0;
-
-  if( G_admin_permission( ent, ADMF_DBUILDER ) )
-  {
-    if( !ent->client->pers.designatedBuilder )
-    {
-      ent->client->pers.designatedBuilder = qtrue;
-      trap_SendServerCommand( ent-g_entities, 
-        "print \"Your designation has been restored\n\"" );
-    }
-  }
-  else if( ent->client->pers.designatedBuilder )
-  {
-    ent->client->pers.designatedBuilder = qfalse;
-    trap_SendServerCommand( ent-g_entities, 
-     "print \"You have lost designation due to teamchange\n\"" );
-  }
 
   ent->client->pers.classSelection = PCL_NONE;
   ClientSpawn( ent, NULL, NULL, NULL );
@@ -725,7 +659,6 @@ static void Cmd_Team_f( gentity_t *ent )
   pTeam_t oldteam = ent->client->pers.teamSelection;
   char    s[ MAX_TOKEN_CHARS ];
   char buf[ MAX_STRING_CHARS ];
-  qbool force = G_admin_permission(ent, ADMF_FORCETEAMCHANGE);
   int     aliens = level.numAlienClients;
   int     humans = level.numHumanClients;
 
@@ -756,17 +689,10 @@ static void Cmd_Team_f( gentity_t *ent )
       oldteam ) );
     return;
   }
-
-  if( Q_stricmpn( s, "spec", 4 ) ){
-    if(G_admin_level(ent)<g_minLevelToJoinTeam.integer){
-        trap_SendServerCommand( ent-g_entities,"print \"Sorry, but your admin level is only permitted to spectate.\n\"" ); 
-        return;
-    }
-  }
   
   if( !Q_stricmpn( s, "spec", 4 ) )
     team = PTE_NONE;
-  else if( !force && ent->client->pers.teamSelection == PTE_NONE &&
+  else if( ent->client->pers.teamSelection == PTE_NONE &&
            g_maxGameClients.integer && level.numPlayingClients >=
            g_maxGameClients.integer )
   {
@@ -777,26 +703,13 @@ static void Cmd_Team_f( gentity_t *ent )
   }
   else if( !Q_stricmpn( s, "alien", 5 ) )
   {
-    if( g_forceAutoSelect.integer && !G_admin_permission(ent, ADMF_FORCETEAMCHANGE) )
+    if( g_forceAutoSelect.integer )
     {
       trap_SendServerCommand( ent-g_entities, "print \"You can only join teams using autoselect\n\"" );
       return;
     }
 
-    if( level.alienTeamLocked && !force )
-    {
-      trap_SendServerCommand( ent-g_entities,
-        va( "print \"Alien team has been ^1LOCKED\n\"" ) );
-      return; 
-    }
-    else if( level.humanTeamLocked )
-    {
-      // if only one team has been locked, let people join the other
-      // regardless of balance
-      force = qtrue;
-    }
-
-    if( !force && g_teamForceBalance.integer && aliens > humans )
+    if( g_teamForceBalance.integer && aliens > humans )
     {
       G_TriggerMenu( ent - g_entities, MN_A_TEAMFULL );
       return;
@@ -807,26 +720,13 @@ static void Cmd_Team_f( gentity_t *ent )
   }
   else if( !Q_stricmpn( s, "human", 5 ) )
   {
-    if( g_forceAutoSelect.integer && !G_admin_permission(ent, ADMF_FORCETEAMCHANGE) )
+    if( g_forceAutoSelect.integer )
     {
       trap_SendServerCommand( ent-g_entities, "print \"You can only join teams using autoselect\n\"" );
       return;
     }
 
-    if( level.humanTeamLocked && !force )
-    {
-      trap_SendServerCommand( ent-g_entities,
-        va( "print \"Human team has been ^1LOCKED\n\"" ) );
-      return; 
-    }
-    else if( level.alienTeamLocked )
-    {
-      // if only one team has been locked, let people join the other
-      // regardless of balance
-      force = qtrue;
-    }
-
-    if( !force && g_teamForceBalance.integer && humans > aliens )
+    if( g_teamForceBalance.integer && humans > aliens )
     {
       G_TriggerMenu( ent - g_entities, MN_H_TEAMFULL );
       return;
@@ -873,33 +773,13 @@ static void Cmd_Team_f( gentity_t *ent )
     return;
   }
 
-  if (!g_allowUnnamed.integer)
-  {
-    if (team != PTE_NONE)
-    {
-      char  namebuff[32];
- 
-      Q_strncpyz(namebuff, ent->client->pers.netname, sizeof(namebuff));
-      Q_CleanStr(namebuff);
- 
-      if (!namebuff[0] || !Q_stricmp (namebuff, "UnnamedPlayer"))
-      {
-        trap_SendServerCommand(ent - g_entities, va("print \"Please set your player name before joining a team. Press ESC and use the Options / Game menu  or use /name in the console\n\""));
-        return;
-      }
-    }
-  }
-
   //revert any casted votes
   if (oldteam != team)
   {
     G_RevertVote(ent->client);
   }
- 
 
   G_ChangeTeam( ent, team );
-   
-   
 
    if( team == PTE_ALIENS ) {
      if ( oldteam == PTE_HUMANS )
@@ -930,8 +810,6 @@ G_Say
 */
 static void G_SayTo( gentity_t *ent, gentity_t *other, int mode, int color, const char *name, const char *message, const char *prefix )
 {
-  qbool specAllChat = qfalse;
-
   if( !other )
     return;
 
@@ -949,19 +827,11 @@ static void G_SayTo( gentity_t *ent, gentity_t *other, int mode, int color, cons
     if( other->client->pers.teamSelection != PTE_NONE )
       return;
 
-    specAllChat = G_admin_permission( other, ADMF_SPEC_ALLCHAT );
-    if( !specAllChat )
-      return;
-
     // specs with ADMF_SPEC_ALLCHAT flag can see team chat
   }
   
-  if( mode == SAY_ADMINS && !G_admin_permission( other, ADMF_ADMINCHAT) )
-     return;
-  
   trap_SendServerCommand( other-g_entities, va( "%s \"%s%s%c%c%s\" %i",
-    ( mode == SAY_TEAM || mode == SAY_ACTION_T ) ? "tchat" : "chat",
-    ( specAllChat ) ? prefix : "",
+    ( mode == SAY_TEAM || mode == SAY_ACTION_T ) ? "tchat" : "chat", prefix,
     name, Q_COLOR_ESCAPE, color, message, ent - g_entities ) );
 }
 
@@ -981,14 +851,6 @@ void G_Say( gentity_t *ent, gentity_t *target, int mode, const char *chatText )
   // Bail if the text is blank.
   if( ! chatText[0] )
      return;
-
-  // Flood limit.  If they're talking too fast, determine that and return.
-  if( g_floodMinTime.integer )
-    if ( G_Flood_Limited( ent ) )
-    {
-      trap_SendServerCommand( ent-g_entities, "print \"Your chat is flood-limited; wait before chatting again\n\"" );
-      return;
-    }
        
   if (g_chatTeamPrefix.integer && ent && ent->client )
   {
@@ -1063,29 +925,6 @@ void G_Say( gentity_t *ent, gentity_t *target, int mode, const char *chatText )
           ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE );
       color = COLOR_WHITE;
       break;
-      
-      case SAY_ADMINS:
-        if( G_admin_permission( ent, ADMF_ADMINCHAT ) ) //Differentiate between inter-admin chatter and user-admin alerts
-        {
-         G_LogPrintf( "say_admins: [ADMIN]%s^7: %s^7\n", ( ent ) ? ent->client->pers.netname : "console", chatText );
-         Com_sprintf( name, sizeof( name ), "%s[ADMIN]%s%c%c"EC": ", prefix,
-                    ( ent ) ? ent->client->pers.netname : "console", Q_COLOR_ESCAPE, COLOR_WHITE );
-         color = COLOR_MAGENTA;
-        }
-        else
-        {
-          G_LogPrintf( "say_admins: [PLAYER]%s^7: %s^7\n", ent->client->pers.netname, chatText );
-          Com_sprintf( name, sizeof( name ), "%s[PLAYER]%s%c%c"EC": ", prefix,
-            ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE );
-          color = COLOR_MAGENTA;
-        }
-        break;
-  }
-  
-  if( mode!=SAY_TEAM && ent && ent->client && ent->client->pers.teamSelection == PTE_NONE && G_admin_level(ent)<g_minLevelToSpecMM1.integer )
-  {
-    trap_SendServerCommand( ent-g_entities,va( "print \"Sorry, but your admin level may only use teamchat while spectating.\n\"") ); 
-    return;
   }
 
   Q_strncpyz(text, chatText, sizeof(text));
@@ -1094,100 +933,6 @@ void G_Say( gentity_t *ent, gentity_t *target, int mode, const char *chatText )
   {
     G_SayTo( ent, target, mode, color, name, text, prefix );
     return;
-  }
-  
-
-
-  // Ugly hax: if adminsayfilter is off, do the SAY first to prevent text from going out of order
-  if( !g_adminSayFilter.integer )
-  {
-    // send it to all the apropriate clients
-    for( j = 0; j < level.maxclients; j++ )
-    {
-      other = &g_entities[ j ];
-      G_SayTo( ent, other, mode, color, name, text, prefix );
-    }
-  }
-   
-   if( g_adminParseSay.integer && ( mode== SAY_ALL || mode == SAY_TEAM ) )
-   {
-     if( G_admin_cmd_check ( ent, qtrue ) && g_adminSayFilter.integer ) 
-     {
-       return;
-     }
-   }
-
-  // if it's on, do it here, where it won't happen if it was an admin command
-  if( g_adminSayFilter.integer )
-  {
-    // send it to all the apropriate clients
-    for( j = 0; j < level.maxclients; j++ )
-    {
-      other = &g_entities[ j ];
-      G_SayTo( ent, other, mode, color, name, text, prefix );
-    }
-  }
-  
-
-}
-
-static void Cmd_SayArea_f( gentity_t *ent )
-{
-  int    entityList[ MAX_GENTITIES ];
-  int    num, i;
-  int    color = COLOR_BLUE;
-  const char  *prefix;
-  vec3_t range = { HELMET_RANGE, HELMET_RANGE, HELMET_RANGE };
-  vec3_t mins, maxs;
-  char   *msg = ConcatArgs( 1 );
-  char   name[ 64 ];
-  
-   if( g_floodMinTime.integer )
-   if ( G_Flood_Limited( ent ) )
-   {
-    trap_SendServerCommand( ent-g_entities, "print \"Your chat is flood-limited; wait before chatting again\n\"" );
-    return;
-   }
-  
-  if (g_chatTeamPrefix.integer)
-  {
-    switch( ent->client->pers.teamSelection)
-    {
-      default:
-      case PTE_NONE:
-        prefix = "[S] ";
-        break;
-
-      case PTE_ALIENS:
-        prefix = "[A] ";
-        break;
-
-      case PTE_HUMANS:
-        prefix = "[H] ";
-    }
-  }
-  else
-    prefix = "";
-
-  G_LogPrintf( "sayarea: %s%s^7: %s\n", prefix, ent->client->pers.netname, msg );
-  Com_sprintf( name, sizeof( name ), EC"<%s%c%c"EC"> ",
-    ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE );
-
-  VectorAdd( ent->s.origin, range, maxs );
-  VectorSubtract( ent->s.origin, range, mins );
-
-  num = trap_EntitiesInBox( mins, maxs, entityList, MAX_GENTITIES );
-  for( i = 0; i < num; i++ )
-    G_SayTo( ent, &g_entities[ entityList[ i ] ], SAY_TEAM, color, name, msg, prefix );
-  
-  //Send to ADMF_SPEC_ALLCHAT candidates
-  for( i = 0; i < level.maxclients; i++ )
-  {
-    if( (&g_entities[ i ])->client->pers.teamSelection == PTE_NONE  &&
-        G_admin_permission( &g_entities[ i ], ADMF_SPEC_ALLCHAT ) )
-    {
-      G_SayTo( ent, &g_entities[ i ], SAY_TEAM, color, name, msg, prefix );   
-    }
   }
 }
 
@@ -1207,44 +952,6 @@ static void Cmd_Say_f( gentity_t *ent )
   args = G_SayConcatArgs( 0 );
   if( Q_stricmpn( args, "say_team ", 9 ) == 0 )
     mode = SAY_TEAM;
-  if( Q_stricmpn( args, "say_admins ", 11 ) == 0 || Q_stricmpn( args, "a ", 2 ) == 0)
-    mode = SAY_ADMINS;
-
-  // support parsing /m out of say text since some people have a hard
-  // time figuring out what the console is.
-  if( !Q_stricmpn( args, "say /m ", 7 ) ||
-      !Q_stricmpn( args, "say_team /m ", 12 ) || 
-      !Q_stricmpn( args, "say /mt ", 8 ) || 
-      !Q_stricmpn( args, "say_team /mt ", 13 ) )
-  {
-    G_PrivateMessage( ent );
-    return;
-  }
-  
-   
-   if( !Q_stricmpn( args, "say /a ", 7) ||
-       !Q_stricmpn( args, "say_team /a ", 12) ||
-       !Q_stricmpn( args, "say /say_admins ", 16) ||
-       !Q_stricmpn( args, "say_team /say_admins ", 21) )
-   {
-       mode = SAY_ADMINS;
-       skipargs=1;
-   }
-   
-   if( mode == SAY_ADMINS)  
-   if(!G_admin_permission( ent, ADMF_ADMINCHAT ) )
-   {
-     if( !g_publicSayadmins.integer )
-     {
-      ADMP( "Sorry, but public use of say_admins has been disabled.\n" );
-      return;
-     }
-     else
-     {
-       ADMP( "Your message has been sent to any available admins and to the server logs.\n" );
-     }
-   }
-   
 
   if(!Q_stricmpn( args, "say /me ", 8 ) )
   {
@@ -1622,7 +1329,7 @@ Cmd_Vote_f(gentity_t *ent)
 }
 
 
-static void
+void
 G_RevertVote(gclient_t *client)
 {
   if (level.voteTime)
@@ -1679,38 +1386,48 @@ G_RevertVote(gclient_t *client)
 Cmd_CallTeamVote_f
 ==================
 */
-static void Cmd_CallTeamVote_f( gentity_t *ent )
+static void
+Cmd_CallTeamVote_f(gentity_t *ent)
 {
-  int   i, team, cs_offset = 0;
-  char  arg1[ MAX_STRING_TOKENS ];
-  char  arg2[ MAX_STRING_TOKENS ];
-  int   clientNum = -1;
-  char  name[ MAX_NETNAME ];
-  char nullstring[] = "";
-  char  message[ MAX_STRING_CHARS ];
-  char targetname[ MAX_NAME_LENGTH] = "";
-  char reason[ MAX_STRING_CHARS ] = "";
-  char *arg1plus;
-  char *arg2plus;
-  char *ptr = NULL;
-  int numVoters = 0;
-
-  arg1plus = G_SayConcatArgs( 1 );
-  arg2plus = G_SayConcatArgs( 2 );
+  int i, team, cs_offset;
+  char arg1[MAX_STRING_TOKENS];
+  char arg2[MAX_STRING_TOKENS];
   
-  team = ent->client->pers.teamSelection;
+  team = ent->client->ps.stats[STAT_PTEAM];
 
-  if( team == PTE_ALIENS )
-    cs_offset = 1;
-
-  if(team==PTE_ALIENS)
-    numVoters = level.numAlienClients;
-  else if(team==PTE_HUMANS)
-    numVoters = level.numHumanClients;
-
-  if( !g_allowVote.integer )
+  if (team == PTE_HUMANS)
   {
-    trap_SendServerCommand( ent-g_entities, "print \"Voting not allowed here\n\"" );
+    cs_offset = 0;
+  }
+  else if (team == PTE_ALIENS)
+  {
+    cs_offset = 1;
+  }
+  else
+  {
+    return;
+  }
+
+  if (!g_allowVote.integer)
+  {
+    trap_SendServerCommand(ent - g_entities, "print \"Voting not allowed here.\n\"");
+    return;
+  }
+
+  if (level.teamVoteTime[cs_offset])
+  {
+    trap_SendServerCommand(ent - g_entities, "print \"A team vote is already in progress.\n\"");
+    return;
+  }
+
+  if (ent->client->pers.teamVoteCount >= MAX_VOTE_COUNT)
+  {
+    trap_SendServerCommand(ent - g_entities, "print \"You have called the maximum number of team votes.\n\"");
+    return;
+  }
+
+  if (level.voteExecuteTime || level.restarted)
+  {
     return;
   }
 
@@ -1720,257 +1437,83 @@ static void Cmd_CallTeamVote_f( gentity_t *ent )
     return;
   }
 
-  if( level.teamVoteTime[ cs_offset ] )
-  {
-    trap_SendServerCommand( ent-g_entities, "print \"A team vote is already in progress\n\"" );
-    return;
-  }
-
-  if (ent->client->pers.teamVoteCount >= MAX_VOTE_COUNT && !G_admin_permission( ent, ADMF_NO_VOTE_LIMIT ) )
-  {
-    trap_SendServerCommand(ent - g_entities, "print \"You have already called the maximum number of votes\n\"");
-    return;
-  }
-  
-  if( ent->client->pers.muted )
-  {
-    trap_SendServerCommand( ent - g_entities,
-      "print \"You are muted and cannot call teamvotes\n\"" );
-    return;
-  }
-
-  if (level.voteExecuteTime || level.restarted)
-  {
-    return;
-  }
-
   // make sure it is a valid command to vote on
-  trap_Argv( 1, arg1, sizeof( arg1 ) );
-  trap_Argv( 2, arg2, sizeof( arg2 ) );
+  trap_Argv(1, arg1, sizeof(arg1));
+  arg2[0] = '\0';
 
-  if( strchr( arg1plus, ';' ) )
+  for(i = 2;i < trap_Argc();i++)
   {
-    trap_SendServerCommand( ent-g_entities, "print \"Invalid team vote string\n\"" );
+    if (i > 2)
+    {
+      strcat(arg2, " ");
+    }
+
+    trap_Argv(i, &arg2[strlen(arg2)], sizeof(arg2) - (int)strlen(arg2));
+  }
+
+  if (strchr(arg1, ';') || strchr(arg2, ';') || strchr(arg2, '\n') || strchr(arg2, '\r'))
+  {
+    trap_SendServerCommand(ent - g_entities, "print \"Invalid vote string.\n\"");
     return;
   }
-  
-  ptr = strstr(arg1plus, " -");
-  if( ptr )
+
+  if (!Q_stricmp(arg1, "kick"))
   {
-    *ptr = '\0';
-    ptr+=2; 
+    char netname[MAX_NETNAME], kickee[MAX_NETNAME];
 
-    if( *ptr == 'r' || *ptr=='R' )
-    {
-      ptr++;
-      while( *ptr == ' ' )
-        ptr++;
-      strcpy(reason, ptr);
-    }
-    else
-    {
-      trap_SendServerCommand( ent-g_entities, "print \"callteamvote: Warning: invalid argument specified \n\"" );
-    }
-  }
-  
-  // detect clientNum for partial name match votes
-  if( !Q_stricmp( arg1, "denybuild" ) ||
-    !Q_stricmp( arg1, "allowbuild" ) || 
-    !Q_stricmp( arg1, "designate" ) || 
-    !Q_stricmp( arg1, "undesignate" ) ||
-    !Q_stricmp( arg1, "admitdefeat" ) )
-  {
-    int clientNums[ MAX_CLIENTS ] = { -1 };
-    int numMatches=0;
-    char err[ MAX_STRING_CHARS ];
-    
-    Q_strncpyz(targetname, arg2plus, sizeof(targetname));
-    ptr = strstr(targetname, " -");
-    if( ptr )
-      *ptr = '\0';
+    Q_strncpyz(kickee, arg2, sizeof(kickee));
+    Q_CleanStr(kickee);
 
-    if( !arg2[ 0 ] )
+    for(i = 0;i < level.maxclients;i++)
     {
-      trap_SendServerCommand( ent-g_entities,
-        "print \"callteamvote: no target\n\"" );
-      return;
-    }
-
-    numMatches = G_ClientNumbersFromString( targetname, clientNums );
-    if( numMatches == 1 )
-    {
-      // there was only one partial name match
-      clientNum = clientNums[ 0 ]; 
-    }
-    else
-    {
-      // look for an exact name match (sets clientNum to -1 if it fails) 
-      clientNum = G_ClientNumberFromString( ent, targetname );
-    }
-    
-    if( clientNum==-1  && numMatches > 1 ) 
-    {
-      G_MatchOnePlayer( clientNums, err, sizeof( err ) );
-      ADMP( va( "^3callteamvote: ^7%s\n", err ) );
-      return;
-    }
-
-    // make sure this player is on the same team
-    if( clientNum != -1 && level.clients[ clientNum ].pers.teamSelection !=
-      team )
-    {
-      clientNum = -1;
-    }
-      
-    if( clientNum != -1 &&
-      level.clients[ clientNum ].pers.connected == CON_DISCONNECTED )
-    {
-      clientNum = -1;
-    }
-
-    if( clientNum != -1 )
-    {
-      Q_strncpyz( name, level.clients[ clientNum ].pers.netname,
-        sizeof( name ) );
-      Q_CleanStr( name );
-      if( G_admin_permission( &g_entities[ clientNum ], ADMF_IMMUNITY ) )
+      if (level.clients[i].pers.connected == CON_DISCONNECTED)
       {
-       char reasonprint[ MAX_STRING_CHARS ] = "";
-       if( reason[ 0 ] != '\0' )
-        Com_sprintf(reasonprint, sizeof(reasonprint), "With reason: %s", reason);
+        continue;
+      }
 
-        Com_sprintf( message, sizeof( message ), "%s^7 attempted /callteamvote %s %s on immune admin %s^7 %s^7",
-          ent->client->pers.netname, arg1, arg2, g_entities[ clientNum ].client->pers.netname, reasonprint );
+      if (level.clients[i].ps.stats[STAT_PTEAM] != team)
+      {
+        continue;
+      }
+
+      Q_strncpyz(netname, level.clients[i].pers.netname, sizeof(netname));
+      Q_CleanStr(netname);
+
+      if (!Q_stricmp(netname, kickee))
+      {
+        break;
       }
     }
-    else
-    {
-      trap_SendServerCommand( ent-g_entities,
-        "print \"callteamvote: invalid player\n\"" );
-      return;
-    }
-  }
 
-  if( !Q_stricmp( arg1, "denybuild" ) )
-  {
-    if( level.clients[ clientNum ].pers.denyBuild )
+    if (i >= level.maxclients)
     {
-      trap_SendServerCommand( ent-g_entities,
-        "print \"callteamvote: player already lost building rights\n\"" );
+      trap_SendServerCommand(ent - g_entities, va("print \"%s " S_COLOR_WHITE "is not a valid player on your team\n\"", arg2));
       return;
     }
-
-    if( G_admin_permission( &g_entities[ clientNum ], ADMF_IMMUNITY ) )
-    {
-      trap_SendServerCommand( ent-g_entities,
-        "print \"callteamvote: admin is immune from denybuild\n\"" );
-      G_AdminsPrintf("%s\n",message);
-      return;
-    }
-
-    Com_sprintf( level.teamVoteString[ cs_offset ],
-      sizeof( level.teamVoteString[ cs_offset ] ), "!denybuild %i", clientNum );
-    Com_sprintf( level.teamVoteDisplayString[ cs_offset ],
-        sizeof( level.teamVoteDisplayString[ cs_offset ] ),
-        "Take away building rights from '%s'", name );
-  }
-  else if( !Q_stricmp( arg1, "allowbuild" ) )
-  {
-    if( !level.clients[ clientNum ].pers.denyBuild )
-    {
-      trap_SendServerCommand( ent-g_entities,
-        "print \"callteamvote: player already has building rights\n\"" );
-      return;
-    }
-
-    Com_sprintf( level.teamVoteString[ cs_offset ],
-      sizeof( level.teamVoteString[ cs_offset ] ), "!allowbuild %i", clientNum );
-    Com_sprintf( level.teamVoteDisplayString[ cs_offset ],
-        sizeof( level.teamVoteDisplayString[ cs_offset ] ),
-        "Allow '%s' to build", name );
-  }
-  else if( !Q_stricmp( arg1, "designate" ) )
-  {
-    if( !g_designateVotes.integer )
-    {
-      trap_SendServerCommand( ent-g_entities,
-        "print \"callteamvote: Designate votes have been disabled.\n\"" );
-      return;
-    }
-
-    if( level.clients[ clientNum ].pers.designatedBuilder )
-    {
-      trap_SendServerCommand( ent-g_entities,
-        "print \"callteamvote: player is already a designated builder\n\"" );
-      return;
-    }
-    Com_sprintf( level.teamVoteString[ cs_offset ],
-      sizeof( level.teamVoteString[ cs_offset ] ), "!designate %i", clientNum );
-    Com_sprintf( level.teamVoteDisplayString[ cs_offset ],
-        sizeof( level.teamVoteDisplayString[ cs_offset ] ),
-        "Make '%s' a designated builder", name );
-  }
-  else if( !Q_stricmp( arg1, "undesignate" ) )
-  {
-
-    if( !g_designateVotes.integer )
-    {
-      trap_SendServerCommand( ent-g_entities,
-        "print \"callteamvote: Designate votes have been disabled.\n\"" );
-      return;
-    }
-
-    if( !level.clients[ clientNum ].pers.designatedBuilder )
-    {
-      trap_SendServerCommand( ent-g_entities,
-        "print \"callteamvote: player is not currently a designated builder\n\"" );
-      return;
-    }
-    Com_sprintf( level.teamVoteString[ cs_offset ],
-      sizeof( level.teamVoteString[ cs_offset ] ), "!undesignate %i", clientNum );
-    Com_sprintf( level.teamVoteDisplayString[ cs_offset ],
-        sizeof( level.teamVoteDisplayString[ cs_offset ] ),
-        "Remove designated builder status from '%s'", name );
-  }
-  else if( !Q_stricmp( arg1, "admitdefeat" ) )
-  {
-    if( numVoters <=1 )
-    {
-      trap_SendServerCommand( ent-g_entities,
-        "print \"callteamvote: You cannot admitdefeat by yourself. Use /callvote draw.\n\"" );
-      return;
-    }
-
-    Com_sprintf( level.teamVoteString[ cs_offset ],
-      sizeof( level.teamVoteString[ cs_offset ] ), "admitdefeat %i", team );
-    Com_sprintf( level.teamVoteDisplayString[ cs_offset ],
-        sizeof( level.teamVoteDisplayString[ cs_offset ] ),
-        "Admit Defeat" );
   }
   else
   {
-    trap_SendServerCommand( ent-g_entities, "print \"Invalid vote string\n\"" );
-    trap_SendServerCommand( ent-g_entities,
-       "print \"Valid team vote commands are: "
-       "denybuild, allowbuild, designate, undesignate, and admitdefeat\n\"" );
+    trap_SendServerCommand(ent - g_entities, "print \"Invalid vote string.\n\"");
+    trap_SendServerCommand(ent - g_entities, "print \"Team vote commands are: kick <player>.\n\"");
     return;
   }
-  
-  if ( reason[0]!='\0' )
-    Q_strcat( level.teamVoteDisplayString[ cs_offset ], sizeof( level.teamVoteDisplayString[ cs_offset ] ), va( " Reason: '%s'^7", reason ) );
 
-  G_TeamCommand(team, va("print\"%s " S_COLOR_WHITE "called a team vote: %s\n\"", ent->client->pers.netname, level.teamVoteDisplayString[cs_offset]));
+  Com_sprintf(level.teamVoteString[cs_offset], sizeof(level.teamVoteString[cs_offset]), "%s %s", arg1, arg2);
 
-  if (team==PTE_ALIENS)
+  for(i = 0;i < level.maxclients;i++)
   {
-    G_LogPrintf("Teamvote: %s^7 called a teamvote (aliens): %s^7\n", ent->client->pers.netname, level.teamVoteDisplayString[cs_offset]);
-  }
-  else if (team==PTE_HUMANS)
-  {
-    G_LogPrintf("Teamvote: %s^7 called a teamvote (humans): %s^7\n", ent->client->pers.netname, level.teamVoteDisplayString[cs_offset]);
+    if (level.clients[i].pers.connected == CON_DISCONNECTED)
+    {
+      continue;
+    }
+
+    if (level.clients[i].ps.stats[STAT_PTEAM] == team)
+    {
+      trap_SendServerCommand(i, va("print \"%s called a team vote.\n\"", ent->client->pers.netname));
+    }
   }
 
-  // start the voting
+  //start the voting, the caller automatically votes yes
   level.teamVoteTime[cs_offset] = level.time;
   level.teamVoteYes[cs_offset] = 1;
   level.teamVoteNo[cs_offset] = 0;
@@ -1989,10 +1532,10 @@ static void Cmd_CallTeamVote_f( gentity_t *ent )
 
   ent->client->pers.teamVoteCount++;
 
-  trap_SetConfigstring( CS_TEAMVOTE_TIME + cs_offset, va( "%i", level.teamVoteTime[ cs_offset ] ) );
-  trap_SetConfigstring( CS_TEAMVOTE_STRING + cs_offset, level.teamVoteDisplayString[ cs_offset ] );
-  trap_SetConfigstring( CS_TEAMVOTE_YES + cs_offset, va( "%i", level.teamVoteYes[ cs_offset ] ) );
-  trap_SetConfigstring( CS_TEAMVOTE_NO + cs_offset, va( "%i", level.teamVoteNo[ cs_offset ] ) );
+  trap_SetConfigstring(CS_TEAMVOTE_TIME + cs_offset, va("%i", level.teamVoteTime[cs_offset]));
+  trap_SetConfigstring(CS_TEAMVOTE_STRING + cs_offset, level.teamVoteString[cs_offset]);
+  trap_SetConfigstring(CS_TEAMVOTE_YES + cs_offset, va("%i", level.teamVoteYes[cs_offset]));
+  trap_SetConfigstring(CS_TEAMVOTE_NO + cs_offset, va("%i", level.teamVoteNo[cs_offset]));
 }
 
 
@@ -2001,17 +1544,30 @@ static void Cmd_CallTeamVote_f( gentity_t *ent )
 Cmd_TeamVote_f
 ==================
 */
-static void Cmd_TeamVote_f( gentity_t *ent )
+static void
+Cmd_TeamVote_f(gentity_t *ent)
 {
-  int     cs_offset = 0;
-  char    msg[ 64 ];
+  int team, cs_offset;
+  char msg[64];
 
-  if( ent->client->pers.teamSelection == PTE_ALIENS )
-    cs_offset = 1;
+  team = ent->client->ps.stats[STAT_PTEAM];
 
-  if( !level.teamVoteTime[ cs_offset ] )
+  if (team == PTE_HUMANS)
   {
-    trap_SendServerCommand( ent-g_entities, "print \"No team vote in progress\n\"" );
+    cs_offset = 0;
+  }
+  else if (team == PTE_ALIENS)
+  {
+    cs_offset = 1;
+  }
+  else
+  {
+    return;
+  }
+
+  if (!level.teamVoteTime[cs_offset])
+  {
+    trap_SendServerCommand(ent - g_entities, "print \"No team vote in progress.\n\"");
     return;
   }
 
@@ -2021,32 +1577,32 @@ static void Cmd_TeamVote_f( gentity_t *ent )
     return;
   }
 
-  if( ent->client->ps.stats[ STAT_PTEAM ] == PTE_NONE )
+  if (ent->client->ps.stats[STAT_PTEAM] == PTE_NONE)
   {
-    trap_SendServerCommand( ent-g_entities, "print \"Not allowed to vote as spectator\n\"" );
+    trap_SendServerCommand(ent - g_entities, "print \"Not allowed to vote as spectator.\n\"");
     return;
   }
 
-  trap_SendServerCommand( ent-g_entities, "print \"Team vote cast\n\"" );
+  trap_SendServerCommand(ent - g_entities, "print \"Team vote cast.\n\"");
 
   ent->client->ps.eFlags |= EF_TEAMVOTED;
   ent->client->pers.voteCount++;
 
-  trap_Argv( 1, msg, sizeof( msg ) );
+  trap_Argv(1, msg, sizeof(msg));
 
-  if( msg[ 0 ] == 'y' || msg[ 1 ] == 'Y' || msg[ 1 ] == '1' )
+  if (msg[0] == 'y' || msg[1] == 'Y' || msg[1] == '1')
   {
-    level.teamVoteYes[ cs_offset ]++;
-    trap_SetConfigstring( CS_TEAMVOTE_YES + cs_offset, va( "%i", level.teamVoteYes[ cs_offset ] ) );
+    level.teamVoteYes[cs_offset]++;
+    trap_SetConfigstring(CS_TEAMVOTE_YES + cs_offset, va("%i", level.teamVoteYes[cs_offset]));
   }
   else
   {
-    level.teamVoteNo[ cs_offset ]++;
-    trap_SetConfigstring( CS_TEAMVOTE_NO + cs_offset, va( "%i", level.teamVoteNo[ cs_offset ] ) );
+    level.teamVoteNo[cs_offset]++;
+    trap_SetConfigstring(CS_TEAMVOTE_NO + cs_offset, va("%i", level.teamVoteNo[cs_offset]));
   }
 
-  // a majority will be determined in TeamCheckVote, which will also account
-  // for players entering or leaving
+  //a majority will be determined in TeamCheckVote, which will also account
+  //for players entering or leaving
 }
 
 
@@ -2540,7 +2096,6 @@ static void Cmd_Destroy_f( gentity_t *ent )
             new->fate = BF_DECONNED;
             new->next = NULL;
             new->marked = NULL;
-            G_LogBuild( new );
 
             G_TeamCommand( ent->client->pers.teamSelection,
               va( "print \"%s ^3DECONSTRUCTED^7 by %s^7\n\"",
@@ -3611,13 +3166,6 @@ void Cmd_Share_f( gentity_t *ent )
      trap_SendServerCommand( ent-g_entities, "print \"Share has been disabled.\n\"" );
      return;
    }
-   
-   if( g_floodMinTime.integer )
-   if ( G_Flood_Limited( ent ) )
-   {
-    trap_SendServerCommand( ent-g_entities, "print \"Your chat is flood-limited; wait before chatting again\n\"" );
-    return;
-   }
  
    team = ent->client->pers.teamSelection;
  
@@ -3818,13 +3366,6 @@ void Cmd_Donate_f( gentity_t *ent ) {
      trap_SendServerCommand( ent-g_entities, "print \"Donate has been disabled.\n\"" );
      return;
    }
-   
-  if( g_floodMinTime.integer )
-   if ( G_Flood_Limited( ent ) )
-   {
-    trap_SendServerCommand( ent-g_entities, "print \"Your chat is flood-limited; wait before chatting again\n\"" );
-    return;
-   }
 
    if( ent->client->pers.teamSelection == PTE_ALIENS )
      divisor = level.numAlienClients-1;
@@ -3917,14 +3458,9 @@ commands_t cmds[ ] = {
   { "tell", CMD_MESSAGE, Cmd_Tell_f },
   { "callvote", CMD_MESSAGE, Cmd_CallVote_f },
   { "callteamvote", CMD_MESSAGE|CMD_TEAM, Cmd_CallTeamVote_f },
-  { "say_area", CMD_MESSAGE|CMD_TEAM, Cmd_SayArea_f },
   // can be used even during intermission
   { "say", CMD_MESSAGE|CMD_INTERMISSION, Cmd_Say_f },
   { "say_team", CMD_MESSAGE|CMD_INTERMISSION, Cmd_Say_f },
-  { "say_admins", CMD_MESSAGE|CMD_INTERMISSION, Cmd_Say_f },
-  { "a", CMD_MESSAGE|CMD_INTERMISSION, Cmd_Say_f },
-  { "m", CMD_MESSAGE|CMD_INTERMISSION, G_PrivateMessage },
-  { "mt", CMD_MESSAGE|CMD_INTERMISSION, G_PrivateMessage },
   { "me", CMD_MESSAGE|CMD_INTERMISSION, Cmd_Say_f },
   { "me_team", CMD_MESSAGE|CMD_INTERMISSION, Cmd_Say_f },
 
@@ -3995,9 +3531,7 @@ void ClientCommand( int clientNum )
 
   if( i == numCmds )
   {
-    if( !G_admin_cmd_check( ent, qfalse ) )
-      trap_SendServerCommand( clientNum,
-        va( "print \"Unknown cmd %s\n\"", cmd ) );
+    trap_SendServerCommand( clientNum, va( "print \"Unknown cmd %s\n\"", cmd ) );
     return;
   }
 
@@ -4010,13 +3544,6 @@ void ClientCommand( int clientNum )
   {
     trap_SendServerCommand( clientNum,
       "print \"Cheats are not enabled on this server\n\"" );
-    return;
-  }
-
-  if( cmds[ i ].cmdFlags & CMD_MESSAGE && ent->client->pers.muted )
-  {
-    trap_SendServerCommand( clientNum,
-      "print \"You are muted and cannot use message commands.\n\"" );
     return;
   }
 
@@ -4136,333 +3663,3 @@ char *G_SayConcatArgs( int start )
     s++;
   return s;
 }
-
-void G_DecolorString( char *in, char *out )
-{   
-  while( *in ) {
-    if( *in == 27 || *in == '^' ) {
-      in++;
-      if( *in )
-        in++;
-      continue;
-    }
-    *out++ = *in++;
-  }
-  *out = '\0';
-}
-
-static void G_ParseEscapedString( char *buffer )
-{
-  int i = 0;
-  int j = 0;
-
-  while( buffer[i] )
-  {
-    if(!buffer[i]) break;
-
-    if(buffer[i] == '\\')
-    {
-      if(buffer[i + 1] == '\\')
-        buffer[j] = buffer[++i];
-      else if(buffer[i + 1] == 'n')
-      {
-        buffer[j] = '\n';
-        i++;
-      }
-      else
-        buffer[j] = buffer[i];
-    }
-    else
-      buffer[j] = buffer[i];
-
-    i++;
-    j++;
-  }
-  buffer[j] = 0;
-}
-
-static void G_WordWrap( char *buffer, int maxwidth )
-{
-  char out[ MAX_STRING_CHARS ];
-  int i = 0;
-  int j = 0;
-  int k;
-  int linecount = 0;
-  int currentcolor = 7;
-
-  while ( buffer[ j ]!='\0' )
-  {
-     if( i == ( MAX_STRING_CHARS - 1 ) )
-       break;
-
-     //If it's the start of a new line, copy over the color code,
-     //but not if we already did it, or if the text at the start of the next line is also a color code
-     if( linecount == 0 && i>2 && out[ i-2 ] != Q_COLOR_ESCAPE && out[ i-1 ] != Q_COLOR_ESCAPE )
-     {
-       out[ i ] = Q_COLOR_ESCAPE;
-       out[ i + 1 ] = '0' + currentcolor; 
-       i+=2;
-       continue;
-     }
-
-     if( linecount < maxwidth )
-     {
-       out[ i ] = buffer[ j ];
-       if( out[ i ] == '\n' ) 
-       {
-         linecount = 0;
-       }
-       else if( Q_IsColorString( &buffer[j] ) )
-       {
-         currentcolor = buffer[j+1] - '0';
-       }
-       else
-         linecount++;
-       
-       //If we're at a space and getting close to a line break, look ahead and make sure that there isn't already a \n or a closer space coming. If not, break here.
-      if( out[ i ] == ' ' && linecount >= (maxwidth - 10 ) ) 
-      {
-        qbool foundbreak = qfalse;
-        for( k = i+1; k < maxwidth; k++ )
-        {
-          if( !buffer[ k ] )
-            continue;
-          if( buffer[ k ] == '\n' || buffer[ k ] == ' ' )
-            foundbreak = qtrue;
-        }
-        if( !foundbreak )
-        {
-          out [ i ] = '\n';
-          linecount = 0;
-        }
-      }
-       
-      i++;
-      j++;
-     }
-     else
-     {
-       out[ i ] = '\n';
-       i++;
-       linecount = 0;
-     }
-  }
-  out[ i ] = '\0';
-
-
-  strcpy( buffer, out );
-}
-
-void G_PrivateMessage( gentity_t *ent )
-{
-  int pids[ MAX_CLIENTS ];
-  char name[ MAX_NAME_LENGTH ];
-  char cmd[ 12 ];
-  char str[ MAX_STRING_CHARS ];
-  const char *msg;
-  char color;
-  int pcount, matches;
-  int i;
-  int skipargs = 0;
-  qbool teamonly = qfalse;
-  gentity_t *tmpent;
-
-  if( !g_privateMessages.integer && ent )
-  {
-    ADMP( "Sorry, but private messages have been disabled\n" );
-    return;
-  }
-  
-  if( g_floodMinTime.integer )
-   if ( G_Flood_Limited( ent ) )
-   {
-    trap_SendServerCommand( ent-g_entities, "print \"Your chat is flood-limited; wait before chatting again\n\"" );
-    return;
-   }
-
-  G_SayArgv( 0, cmd, sizeof( cmd ) );
-  if( !Q_stricmp( cmd, "say" ) || !Q_stricmp( cmd, "say_team" ) )
-  {
-    skipargs = 1;
-    G_SayArgv( 1, cmd, sizeof( cmd ) );
-  }
-  if( G_SayArgc( ) < 3+skipargs )
-  {
-    ADMP( va( "usage: %s [name|slot#] [message]\n", cmd ) );
-    return;
-  }
-
-  if( !Q_stricmp( cmd, "mt" ) || !Q_stricmp( cmd, "/mt" ) )
-    teamonly = qtrue;
-
-  G_SayArgv( 1+skipargs, name, sizeof( name ) );
-  msg = G_SayConcatArgs( 2+skipargs );
-  pcount = G_ClientNumbersFromString( name, pids );
-
-  if( ent )
-  {
-    int count = 0;
-
-    for( i=0; i < pcount; i++ )
-    {
-      tmpent = &g_entities[ pids[ i ] ];
-
-      if( teamonly && !OnSameTeam( ent, tmpent ) )
-        continue;
-
-      pids[ count ] = pids[ i ];
-      count++;
-    }
-    matches = count;
-  }
-  else
-  {
-    matches = pcount;
-  }
-
-  color = teamonly ? COLOR_CYAN : COLOR_YELLOW;
-
-  if( !Q_stricmp( name, "console" ) )
-  {
-    ADMP( va( "^%cPrivate message: ^7%s\n", color, msg ) );
-    ADMP( va( "^%csent to Console.\n", color ) );
-
-    G_LogPrintf( "privmsg: %s^7: Console: ^6%s^7\n",
-      ( ent ) ? ent->client->pers.netname : "Console", msg );
-
-    return;
-  }
-
-  Q_strncpyz( str,
-    va( "^%csent to %i player%s: ^7", color, matches,
-      ( matches == 1 ) ? "" : "s" ),
-    sizeof( str ) );
-
-  for( i=0; i < matches; i++ )
-  {
-    tmpent = &g_entities[ pids[ i ] ];
-
-    if( i > 0 )
-      Q_strcat( str, sizeof( str ), "^7, " );
-    Q_strcat( str, sizeof( str ), tmpent->client->pers.netname );
-    trap_SendServerCommand( pids[ i ], va(
-      "chat \"%s^%c -> ^7%s^7: (%d recipients): ^%c%s^7\" %i",
-      ( ent ) ? ent->client->pers.netname : "console",
-      color,
-      name,
-      matches,
-      color,
-      msg,
-      ent ? ent-g_entities : -1 ) );
-
-    trap_SendServerCommand( pids[ i ], va( 
-      "cp \"^%cprivate message from ^7%s^7\"", color,
-      ( ent ) ? ent->client->pers.netname : "console" ) );
-  }
-
-  if( !matches )
-    ADMP( va( "^3No player matching ^7\'%s^7\' ^3to send message to.\n",
-      name ) );
-  else
-  {
-    if( ent )
-      ADMP( va( "^%cPrivate message: ^7%s\n", color, msg ) );
-
-    ADMP( va( "%s\n", str ) );
-
-    G_LogPrintf( "%s: %s^7: %s^7: %s\n",
-      ( teamonly ) ? "tprivmsg" : "privmsg",
-      ( ent ) ? ent->client->pers.netname : "console",
-      name, msg );
-  }
-}
-
-void G_CP( gentity_t *ent )
- { 
-   int i;
-   char buffer[MAX_STRING_CHARS];
-   char prefixes[MAX_STRING_CHARS] = "";
-   char wrappedtext[ MAX_STRING_CHARS ] = "";
-   char *ptr;
-   char *text;
-   qbool sendAliens = qtrue;
-   qbool sendHumans = qtrue;
-   qbool sendSpecs = qtrue;
-   Q_strncpyz( buffer, ConcatArgs( 1 ), sizeof( buffer ) );
-   G_ParseEscapedString( buffer );
-
-   if( strstr( buffer, "!cp" ) )
-   {
-     ptr = buffer;
-     while( *ptr != '!' )
-       ptr++;
-     ptr+=4;
-     
-     Q_strncpyz( buffer, ptr, sizeof(buffer) );
-   }
-
-   text = buffer;
-
-   ptr = buffer;
-   while( *ptr == ' ' )
-     ptr++;
-   if( *ptr == '-' )
-   {
-      sendAliens = qfalse;
-      sendHumans = qfalse;
-      sendSpecs = qfalse;
-      Q_strcat( prefixes, sizeof( prefixes ), " " );
-      ptr++;
-
-      while( *ptr && *ptr != ' ' )
-      {
-        if( !sendAliens && ( *ptr == 'a' || *ptr == 'A' ) )
-        {
-          sendAliens = qtrue;
-          Q_strcat( prefixes, sizeof( prefixes ), "[A]" );
-        }
-        if( !sendHumans && ( *ptr == 'h' || *ptr == 'H' ) )
-        {
-          sendHumans = qtrue;
-          Q_strcat( prefixes, sizeof( prefixes ), "[H]" );
-        }
-        if( !sendSpecs && ( *ptr == 's' || *ptr == 'S' ) )
-        {
-          sendSpecs = qtrue;
-          Q_strcat( prefixes, sizeof( prefixes ), "[S]" );
-        }
-        ptr++;
-      }
-      if( *ptr ) text = ptr+1;
-      else text = ptr;
-   }
-  
-  strcpy( wrappedtext, text );
-
-  if( strlen( text ) == 0 ) return;
-
-  G_WordWrap( wrappedtext, 50 );
-
-  for( i = 0; i < level.maxclients; i++ )
-  {
-    if( level.clients[ i ].pers.connected == CON_DISCONNECTED )
-      continue;
-
-    if( ( !sendAliens && level.clients[ i ].pers.teamSelection == PTE_ALIENS ) ||
-         ( !sendHumans && level.clients[ i ].pers.teamSelection == PTE_HUMANS ) ||
-         ( !sendSpecs && level.clients[ i ].pers.teamSelection == PTE_NONE ) )
-    {
-      if( G_admin_permission( &g_entities[ i ], ADMF_ADMINCHAT ) )
-      {
-        trap_SendServerCommand( i, va("print \"^6[Admins]^7 CP to other team%s: %s \n\"", prefixes, text ) );
-      }
-      continue;
-    }
-
-      trap_SendServerCommand( i, va( "cp \"%s\"", wrappedtext ) );
-      trap_SendServerCommand( i, va( "print \"%s^7 CP%s: %s\n\"", ( ent ? G_admin_adminPrintName( ent ) : "console" ), prefixes, text ) );
-    }
-
-     G_Printf( "cp: %s\n", ConcatArgs( 1 ) );
- }
-

@@ -4174,48 +4174,14 @@ static void UI_RunMenuScript(char **args) {
     {
       if( uiInfo.playerIndex >= 0 && uiInfo.playerIndex < uiInfo.playerCount )
       {
-        trap_Cmd_ExecuteText( EXEC_APPEND, va( "callvote kick %d\n",
-              uiInfo.clientNums[ uiInfo.playerIndex ] ) );
-      }
-    }
-    else if( Q_stricmp( name, "voteMute" ) == 0 )
-    {
-      if( uiInfo.playerIndex >= 0 && uiInfo.playerIndex < uiInfo.playerCount )
-      {
-        trap_Cmd_ExecuteText( EXEC_APPEND, va( "callvote mute %d\n",
-              uiInfo.clientNums[ uiInfo.playerIndex ] ) );
-      }
-    }
-    else if( Q_stricmp( name, "voteUnMute" ) == 0 )
-    {
-      if( uiInfo.playerIndex >= 0 && uiInfo.playerIndex < uiInfo.playerCount )
-      {
-        trap_Cmd_ExecuteText( EXEC_APPEND, va( "callvote unmute %d\n",
-              uiInfo.clientNums[ uiInfo.playerIndex ] ) );
+        trap_Cmd_ExecuteText( EXEC_APPEND, va( "callvote kick %s\n", uiInfo.playerNames[ uiInfo.playerIndex ] ) );
       }
     }
     else if( Q_stricmp( name, "voteTeamKick" ) == 0 )
     {
-      if( uiInfo.teamIndex >= 0 && uiInfo.teamIndex < uiInfo.myTeamCount )
+      if( uiInfo.playerIndex >= 0 && uiInfo.playerIndex < uiInfo.playerCount )
       {
-        trap_Cmd_ExecuteText( EXEC_APPEND, va( "callteamvote kick %d\n",
-              uiInfo.teamClientNums[ uiInfo.teamIndex ] ) );
-      }
-    }
-    else if( Q_stricmp( name, "voteTeamDenyBuild" ) == 0 )
-    {
-      if( uiInfo.teamIndex >= 0 && uiInfo.teamIndex < uiInfo.myTeamCount )
-      {
-        trap_Cmd_ExecuteText( EXEC_APPEND, va( "callteamvote denybuild %d\n",
-              uiInfo.teamClientNums[ uiInfo.teamIndex ] ) );
-      }
-    }
-    else if( Q_stricmp( name, "voteTeamAllowBuild" ) == 0 )
-    {
-      if( uiInfo.teamIndex >= 0 && uiInfo.teamIndex < uiInfo.myTeamCount )
-      {
-        trap_Cmd_ExecuteText( EXEC_APPEND, va( "callteamvote allowbuild %d\n",
-              uiInfo.teamClientNums[ uiInfo.teamIndex ] ) );
+        trap_Cmd_ExecuteText( EXEC_APPEND, va( "callteamvote kick %s\n", uiInfo.playerNames[ uiInfo.teamIndex ] ) );
       }
     }
     else if (Q_stricmp(name, "addFavorite") == 0) {

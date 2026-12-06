@@ -3630,11 +3630,6 @@ static gentity_t *G_Build( gentity_t *builder, buildable_t buildable, vec3_t ori
     VectorCopy( built->s.angles2, new->angles2 );
     new->fate = BF_BUILT;
   }
-  
-   if( builder && builder->client )
-     built->bdnumb = new->ID;
-   else
-     built->bdnumb = -1;
 
   return built;
 }
@@ -4389,9 +4384,9 @@ void G_BaseSelfDestruct( pTeam_t team )
    buildHistory_t *ptr, *mark;
    int i = 0, overflow;
    for( ptr = level.buildHistory; ptr; ptr = ptr->next, i++ );
-   if( i > g_buildLogMaxLength.integer )
+   if( i > 50 )
    {
-     for( overflow = i - g_buildLogMaxLength.integer; overflow > 0; overflow-- )
+     for( overflow = i - 50; overflow > 0; overflow-- )
      {
        ptr = level.buildHistory;
        while( ptr->next )
@@ -4408,29 +4403,7 @@ void G_BaseSelfDestruct( pTeam_t team )
      }
        }
      }
-     return g_buildLogMaxLength.integer;
+     return 50;
    }
    return i;
- }
- 
- char *G_FindBuildLogName( int id )
- {
-   buildHistory_t *ptr;
- 
-   for( ptr = level.buildHistory; ptr && ptr->ID != id; ptr = ptr->next );
-   if( ptr )
-   {
-     if( ptr->ent )
-     {
-       if( ptr->ent->client )
-         return ptr->ent->client->pers.netname;
-     }
-     else if( ptr->name[ 0 ] )
-     {
-       return ptr->name;
-     }
-   }
- 
-   return "<buildlog entry expired>";
- }
- 
+ } 

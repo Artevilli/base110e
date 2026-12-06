@@ -610,38 +610,6 @@ void  Svcmd_LayoutLoad_f( void )
   level.restarted = qtrue;
 }
 
-static void Svcmd_AdmitDefeat_f( void )
-{
-  int  team;
-  char teamNum[ 2 ];
-
-  if( trap_Argc( ) != 2 )
-  {
-    G_Printf("admitdefeat: must provide a team\n");
-    return;
-  }
-  trap_Argv( 1, teamNum, sizeof( teamNum ) );
-  team = atoi( teamNum );
-  if( team == PTE_ALIENS || teamNum[ 0 ] == 'a' )
-  {
-    level.surrenderTeam = PTE_ALIENS;
-    G_BaseSelfDestruct( PTE_ALIENS );
-    G_TeamCommand( PTE_ALIENS, "cp \"Hivemind Link Broken\" 1");
-    G_BroadcastServerCommand( -1, "print \"Alien team has admitted defeat\n\"" );
-  }
-  else if( team == PTE_HUMANS || teamNum[ 0 ] == 'h' )
-  {
-    level.surrenderTeam = PTE_HUMANS;
-    G_BaseSelfDestruct( PTE_HUMANS );
-    G_TeamCommand( PTE_HUMANS, "cp \"Life Support Terminated\" 1");
-    G_BroadcastServerCommand( -1, "print \"Human team has admitted defeat\n\"" );
-  }
-  else
-  {
-    G_Printf("admitdefeat: invalid team\n");
-  } 
-}
-
 /*
 =================
 ConsoleCommand
@@ -741,12 +709,6 @@ qbool  ConsoleCommand( void )
     Svcmd_LayoutLoad_f( );
     return qtrue;
   }
-  
-  if( !Q_stricmp( cmd, "admitdefeat" ) )
-  {
-    Svcmd_AdmitDefeat_f( );
-    return qtrue;
-  }
 
   if( !Q_stricmp( cmd, "evacuation" ) )
   {
@@ -754,13 +716,8 @@ qbool  ConsoleCommand( void )
     level.lastWin = PTE_NONE;
     trap_SetConfigstring( CS_WINNER, "Evacuation" );
     LogExit( "Evacuation." );
-    G_admin_maplog_result( "d" );
     return qtrue;
   }
-  
-  // see if this is a a admin command
-  if( G_admin_cmd_check( NULL, qfalse ) )
-    return qtrue;
 
   if( g_dedicated.integer )
   {
@@ -769,29 +726,9 @@ qbool  ConsoleCommand( void )
       G_BroadcastServerCommand( -1, va( "print \"server: %s\n\"", ConcatArgs( 1 ) ) );
       return qtrue;
     }
-    else if( !Q_stricmp( cmd, "chat" ) )
-    {
-      G_BroadcastServerCommand( -1, va( "chat \"%s\" -1 0", ConcatArgs( 1 ) ) );
-      G_Printf( "chat: %s\n", ConcatArgs( 1 ) );
-      return qtrue;
-    }
-    else if( !Q_stricmp( cmd, "cp" ) )
-    {
-      G_CP( NULL );
-      return qtrue;
-    }
-    else if( !Q_stricmp( cmd, "m" ) )
-    {
-      G_PrivateMessage( NULL );
-      return qtrue;
-    }    
-    else if( !Q_stricmp( cmd, "a" ) || !Q_stricmp( cmd, "say_admins" ))
-    {
-      G_Say( NULL, NULL, SAY_ADMINS, ConcatArgs( 1 )  );
-      return qtrue;
-    }
 
-    G_Printf( "unknown command: %s\n", cmd );
+    //everything else will also be printed as a say command
+    G_BroadcastServerCommand(-1, va("print \"server: %s\"", ConcatArgs(0)));
     return qtrue;
   }
 

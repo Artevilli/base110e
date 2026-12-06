@@ -805,37 +805,6 @@ team_t TeamCount( int ignoreClientNum, int team )
 
 
 /*
-===================
-G_NextNewbieName
-
-Generate a unique, known-good name for an UnnamedPlayer
-===================
-*/
-char *G_NextNewbieName( gentity_t *ent )
-{
-  char newname[ MAX_NAME_LENGTH ];
-  char namePrefix[ MAX_NAME_LENGTH - 4 ];
-  char err[ MAX_STRING_CHARS ];
-
-  if( g_newbieNamePrefix.string[ 0 ] )
-    Q_strncpyz( namePrefix, g_newbieNamePrefix.string , sizeof( namePrefix ) );
-  else
-    strcpy( namePrefix, "Newbie#" );
-
-  while( level.numNewbies < 10000 )
-  {
-    strcpy( newname, va( "%s%i", namePrefix, level.numNewbies ) );
-    if ( G_admin_name_check( ent, newname, err, sizeof( err ) ) )
-    {
-      return va( "%s", newname );
-    }
-    level.numNewbies++; // Only increments if the last requested name was used.
-  }
-  return "UnnamedPlayer";
-}
-
-
-/*
 ======================
 G_NonSegModel
 
@@ -1132,12 +1101,6 @@ const char
   value = Info_ValueForKey(userinfo, "cl_guid");
   Q_strncpyz( guid, value, sizeof( guid ) );
 
-  //check for admin ban
-  if (G_admin_ban_check(userinfo, reason, sizeof(reason)))
-  {
-    return va("%s", reason);
-  }
-
   if (firstTime)
   {
     //cleanup previous data manually
@@ -1203,25 +1166,12 @@ const char
 
   memset(client, 0, sizeof(*client));
 
+  client->ps.clientNum = clientNum;
+
   if (!ClientUserinfoChanged(clientNum))
   {
     return ban_reason;
   }
-
-  //add guid to session so we don't have to keep parsing userinfo everywhere
-  if (!guid[0])
-  {
-    Q_strncpyz(client->pers.guid, "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX", sizeof(client->pers.guid));
-  }
-  else
-  {
-    Q_strncpyz(client->pers.guid, guid, sizeof(client->pers.guid));
-  }
-
-  Q_strncpyz(client->pers.ip, ip, sizeof(client->pers.ip));
-  client->pers.adminLevel = G_admin_level(ent);
-
-  client->pers.connected = CON_CONNECTING;
 
   //read or initialize the session data
   if (firstTime || level.newSession)
@@ -1237,8 +1187,6 @@ const char
 
   //get and distribute relevant parameters
   G_LogPrintf("ClientConnect: %i\n", clientNum);
-
-  G_admin_set_adminname(ent);
 
   client->pers.connected = CON_CONNECTING;
 
@@ -1259,7 +1207,6 @@ const char
 
   // count current clients and rank for scoreboard
   CalculateRanks();
-  G_admin_namelog_update(client, qfalse);
 
   // if this is after !restart keepteams or !restart switchteams, apply said selection
   if (client->sess.restartTeam != PTE_NONE)
@@ -1328,9 +1275,6 @@ ClientBegin(int clientNum)
   }
 
   client->pers.inGame = qtrue;
-
-  //name can change between ClientConnect() and ClientBegin()
-  G_admin_namelog_update(client, qfalse);
 
   //request the clients PTR code
   trap_SendServerCommand(ent - g_entities, "ptrcrequest");
@@ -1762,7 +1706,6 @@ ClientDisconnect(int clientNum)
     }
   }
 
-  G_admin_namelog_update(ent->client, qtrue);
   G_LeaveTeam(ent);
 
   //send effect if they were completely connected

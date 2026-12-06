@@ -379,7 +379,6 @@ QAOBJ_ = \
   $(B)/$(MOD)/game/bg_pmove.o \
   $(B)/$(MOD)/game/bg_slidemove.o \
   $(B)/$(MOD)/game/g_active.o \
-  $(B)/$(MOD)/game/g_admin.o \
   $(B)/$(MOD)/game/g_buildable.o \
   $(B)/$(MOD)/game/g_client.o \
   $(B)/$(MOD)/game/g_cmds.o \

@@ -30,8 +30,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 typedef struct gentity_s gentity_t;
 typedef struct gclient_s gclient_t;
 
-#include "g_admin.h"
-
 //==================================================================
 
 #define INFINITE      1000000
@@ -241,8 +239,6 @@ struct gentity_s
   int               suicideTime;                    // when the client will suicide
 
   int               lastDamageTime;
-  
-  int               bdnumb;     // buildlog entry ID
 };
 
 #define SPAWN_HEIGHT 0.0f
@@ -361,16 +357,10 @@ typedef struct
   int                 credit;
   int                 ping;
 
-  int                 lastFloodTime;         // level.time of last flood-limited command
-  int                 floodDemerits;         // number of flood demerits accumulated
-
   vec3_t              lastDeathLocation;
   char                guid[ 33 ];
   char                ip[ 16 ];
-  qbool            muted;
   qbool            denyBuild;
-  int                 adminLevel;
-  char                adminName[ MAX_NETNAME ];
   //unlagged - true ping
   int realPing;
   int pingsamples[NUM_PING_SAMPLES];
@@ -741,7 +731,7 @@ typedef struct
 } level_locals_t;
 
 #define CMD_CHEAT         0x01
-#define CMD_MESSAGE       0x02 // sends message to others (skip when muted)
+#define CMD_MESSAGE       0x02 // sends message to others
 #define CMD_TEAM          0x04 // must be on a team
 #define CMD_NOTEAM        0x08 // must not be on a team
 #define CMD_ALIEN         0x10
@@ -781,15 +771,12 @@ void G_Say( gentity_t *ent, gentity_t *target, int mode, const char *chatText );
 int       G_SayArgc( void );
 qbool  G_SayArgv( int n, char *buffer, int bufferLength );
 char      *G_SayConcatArgs( int start );
-void      G_DecolorString( char *in, char *out );
 void      G_LeaveTeam( gentity_t *self );
 void      G_ChangeTeam( gentity_t *ent, pTeam_t newTeam );
 void      SanitizeString( const char *in, char *out );
-void      G_PrivateMessage( gentity_t *ent );
 void      G_RevertVote( gclient_t *client );
 void      Cmd_Share_f( gentity_t *ent );
 void      Cmd_Donate_f( gentity_t *ent );
-void      G_CP( gentity_t *ent );
 
 //
 // g_physics.c
@@ -858,7 +845,6 @@ void              G_CommitRevertedBuildable( gentity_t *ent );
 qbool          G_RevertCanFit( buildHistory_t *bh );
 int               G_LogBuild( buildHistory_t *new );
 int               G_CountBuildLog( void );
-char             *G_FindBuildLogName( int id );
 
 //
 // g_utils.c
@@ -1014,7 +1000,6 @@ void      BeginIntermission( void );
 void      ClientSpawn( gentity_t *ent, gentity_t *spawn, vec3_t origin, vec3_t angles );
 void      player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int damage, int mod );
 qbool  SpotWouldTelefrag( gentity_t *spot );
-char     *G_NextNewbieName( gentity_t *ent );
 
 //
 // g_svcmds.c
@@ -1044,7 +1029,6 @@ void CalculateRanks( void );
 void FindIntermissionPoint( void );
 void G_RunThink( gentity_t *ent );
 void QDECL G_LogPrintf( const char *fmt, ... );
-void QDECL G_AdminsPrintf( const char *fmt, ... );
 void SendScoreboardMessageToAllClients( void );
 void QDECL G_Printf( const char *fmt, ... );
 void QDECL G_Error( const char *fmt, ... );
