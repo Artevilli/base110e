@@ -18,7 +18,6 @@ G_CVAR(sv_running, "sv_running", "0", CVAR_ARCHIVE, 0, qfalse)
 
 //noset vars
 //G_CVAR(g_restarted, "g_restarted", "0", CVAR_ROM, 0, qfalse)
-G_CVAR(g_lockTeamsAtStart, "g_lockTeamsAtStart", "0", CVAR_ROM, 0, qfalse)
 
 //latched vars
 G_CVAR(g_maxclients, "sv_maxclients", "8", CVAR_SERVERINFO | CVAR_LATCH | CVAR_ARCHIVE, 0, qfalse)
@@ -120,18 +119,13 @@ G_CVAR(g_disabledEquipment, "g_disabledEquipment", "", CVAR_ROM, 0, qfalse)
 G_CVAR(g_disabledClasses, "g_disabledClasses", "", CVAR_ROM, 0, qfalse)
 G_CVAR(g_disabledBuildables, "g_disabledBuildables", "", CVAR_ROM, 0, qfalse)
 
-G_CVAR(g_chatTeamPrefix, "g_chatTeamPrefix", "1", CVAR_ARCHIVE, 0, qfalse)
-G_CVAR(g_actionPrefix, "g_actionPrefix", "* ", CVAR_ARCHIVE, 0, qfalse)
-
-G_CVAR(g_markDeconstruct, "g_markDeconstruct", "0", CVAR_ARCHIVE, 0, qfalse)
-G_CVAR(g_deconDead, "g_deconDead", "0", CVAR_ARCHIVE, 0, qtrue)
 
 G_CVAR(g_currentMap, "g_currentMap", "0", 0, 0, qfalse)
 G_CVAR(g_shove, "g_shove", "15", CVAR_ARCHIVE, 0, qfalse)
 G_CVAR(g_mapConfigs, "g_mapConfigs", "", CVAR_ARCHIVE, 0, qfalse)
 
 G_CVAR(g_layouts, "g_layouts", "", CVAR_LATCH, 0, qfalse)
-G_CVAR(g_layoutAuto, "g_layoutAuto", "1", CVAR_ARCHIVE, 0, qfalse)
+G_CVAR(g_layoutAuto, "g_layoutAuto", "0", CVAR_ARCHIVE, 0, qfalse)
 
 G_CVAR(g_forceAutoSelect, "g_forceAutoSelect", "0", CVAR_ARCHIVE, 0, qtrue) 
 

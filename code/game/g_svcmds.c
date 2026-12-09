@@ -568,7 +568,7 @@ void  Svcmd_LayoutSave_f( void )
   {
     if( ( *s >= '0' && *s <= '9' ) ||
       ( *s >= 'a' && *s <= 'z' ) ||
-      ( *s >= 'A' && *s <= 'Z' ) || *s == '-' || *s == '_' )
+      ( *s >= 'A' && *s <= 'Z' ) )
     {
       str2[ i++ ] = *s;
       str2[ i ] = '\0';
@@ -607,7 +607,6 @@ void  Svcmd_LayoutLoad_f( void )
   Q_strncpyz( layouts, s, sizeof( layouts ) );
   trap_Cvar_Set( "g_layouts", layouts ); 
   trap_SendConsoleCommand( EXEC_APPEND, "map_restart\n" );
-  level.restarted = qtrue;
 }
 
 /*

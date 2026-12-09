@@ -741,11 +741,10 @@ void SpawnCorpse( gentity_t *ent )
 
 /*
 ==================
-G_SetClientViewAngle
-
+SetClientViewAngle
 ==================
 */
-void G_SetClientViewAngle( gentity_t *ent, vec3_t angle )
+void SetClientViewAngle( gentity_t *ent, vec3_t angle )
 {
   int     i;
 
@@ -1386,7 +1385,7 @@ ClientSpawn(gentity_t *ent, gentity_t *spawn, vec3_t origin, vec3_t angles)
     if (ent != spawn)
     {
       //start spawn animation on spawnPoint
-      G_SetBuildableAnim(spawnPoint, BANIM_SPAWN1, qtrue);
+      G_setBuildableAnim(spawnPoint, BANIM_SPAWN1, qtrue);
 
       if (spawnPoint->biteam == PTE_ALIENS)
       {
@@ -1592,7 +1591,7 @@ ClientSpawn(gentity_t *ent, gentity_t *spawn, vec3_t origin, vec3_t angles)
   client->ps.speed = BG_FindSpeedForClass(client->ps.stats[STAT_PCLASS]);
 
   trap_GetUsercmd(client - level.clients, &client->pers.cmd);
-  G_SetClientViewAngle(ent, spawn_angles);
+  SetClientViewAngle(ent, spawn_angles);
 
   if (!isSpectator)
   {
@@ -1687,7 +1686,6 @@ ClientDisconnect(int clientNum)
   gentity_t *ent;
   gentity_t *tent;
   int i;
-  buildHistory_t *ptr;
 
   ent = g_entities + clientNum;
 
@@ -1696,17 +1694,17 @@ ClientDisconnect(int clientNum)
     return;
   }
 
-  //look through the bhist and readjust it if the referenced ent has left
-  for(ptr = level.buildHistory;ptr;ptr = ptr->next)
+  //stop any following clients
+  for(i = 0;i < level.maxclients;i++)
   {
-    if (ptr->ent == ent)
+    if (level.clients[i].sess.sessionTeam == TEAM_SPECTATOR && level.clients[i].sess.spectatorState == SPECTATOR_FOLLOW && level.clients[i].sess.spectatorClient == clientNum)
     {
-      ptr->ent = NULL;
-      Q_strncpyz(ptr->name, ent->client->pers.netname, MAX_NETNAME);
+      if (!G_FollowNewClient(&g_entities[i], 1))
+      {
+        G_StopFollowing(&g_entities[i]);
+      }
     }
   }
-
-  G_LeaveTeam(ent);
 
   //send effect if they were completely connected
   if (ent->client->pers.connected == CON_CONNECTED && ent->client->sess.sessionTeam != TEAM_SPECTATOR)

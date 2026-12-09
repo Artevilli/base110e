@@ -98,7 +98,7 @@ void TeleportPlayer( gentity_t *player, vec3_t origin, vec3_t angles )
 
   // set angles
   if( angles )
-    G_SetClientViewAngle( player, angles );
+    SetClientViewAngle( player, angles );
 
   // unlagged
   G_ResetHistory( player );

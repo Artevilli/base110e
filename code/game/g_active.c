@@ -490,7 +490,7 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd )
    
   if( attack3 )
   {
-   G_ToggleFollow( ent );
+   Cmd_Follow_f(ent, qtrue);
   }
 }
 
@@ -759,7 +759,7 @@ void ClientTimerActions( gentity_t *ent, int msec )
           int     dist = BG_FindBuildDistForClass( ent->client->ps.stats[ STAT_PCLASS ] );
           vec3_t  dummy;
 
-          if( G_CanBuild( ent, client->ps.stats[ STAT_BUILDABLE ] & ~SB_VALID_TOGGLEBIT,
+          if( G_itemFits( ent, client->ps.stats[ STAT_BUILDABLE ] & ~SB_VALID_TOGGLEBIT,
                           dist, dummy ) == IBE_NONE )
             client->ps.stats[ STAT_BUILDABLE ] |= SB_VALID_TOGGLEBIT;
           else
@@ -1489,7 +1489,7 @@ void ClientThink_real( gentity_t *ent )
         client->ps.stats[ STAT_STATE ] &= ~SS_HOVELING;
 
         //hovel is empty
-        G_SetBuildableAnim( hovel, BANIM_ATTACK2, qfalse );
+        G_setBuildableAnim( hovel, BANIM_ATTACK2, qfalse );
         hovel->active = qfalse;
       }
       else
@@ -1573,15 +1573,6 @@ void ClientThink_real( gentity_t *ent )
 
   // perform once-a-second actions
   ClientTimerActions( ent, msec );
-  
-  if( ent->suicideTime > 0 && ent->suicideTime < level.time )
-  {
-    ent->flags &= ~FL_GODMODE;
-    ent->client->ps.stats[ STAT_HEALTH ] = ent->health = 0;
-    player_die( ent, ent, ent, 100000, MOD_SUICIDE );
-
-    ent->suicideTime = 0;
-  }
 }
 
 
@@ -1677,7 +1668,7 @@ void SpectatorClientEndFrame( gentity_t *ent )
 
           G_SetOrigin( ent, spawn_origin );
           VectorCopy( spawn_origin, ent->client->ps.origin );
-          G_SetClientViewAngle( ent, spawn_angles );
+          SetClientViewAngle( ent, spawn_angles );
     }
       }
     }

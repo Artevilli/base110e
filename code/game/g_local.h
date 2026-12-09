@@ -236,8 +236,6 @@ struct gentity_s
 
   int               triggerGravity;                 // gravity for this trigger
 
-  int               suicideTime;                    // when the client will suicide
-
   int               lastDamageTime;
 };
 
@@ -317,8 +315,6 @@ typedef struct connectionRecord_s
   int       clientNum;
   pTeam_t   clientTeam;
   int       clientCredit;
-  int       clientScore;
-  int       clientEnterTime;
 
   int       ptrCode;
 } connectionRecord_t;
@@ -345,12 +341,8 @@ typedef struct
   weapon_t            humanItemSelection; // humans have a starting item
   pTeam_t             teamSelection;      // player team (copied to ps.stats[ STAT_PTEAM ])
 
-  int                 teamChangeTime;     // level.time of last team change
   qbool            joinedATeam;        // used to tell when a PTR code is valid
   connectionRecord_t  *connection;
-
-  int                 nameChangeTime;
-  int                 nameChanges;
 
   // used to save playerState_t values while in SPECTATOR_FOLLOW mode
   int                 score;
@@ -358,16 +350,11 @@ typedef struct
   int                 ping;
 
   vec3_t              lastDeathLocation;
-  char                guid[ 33 ];
-  char                ip[ 16 ];
-  qbool            denyBuild;
   //unlagged - true ping
   int realPing;
   int pingsamples[NUM_PING_SAMPLES];
   int samplehead;
   //unlagged - true ping
-  qbool            designatedBuilder;
-  qbool            firstConnect;        // This is the first map since connect
   qbool            useUnlagged;
   int voted;
   int teamVoted;
@@ -555,24 +542,6 @@ typedef enum
   BF_TEAMKILLED
 } buildableFate_t;
 
-// record all changes to the buildable layout - build, decon, destroy - and
-// enough information to revert that change
-typedef struct buildHistory_s buildHistory_t;
-struct buildHistory_s
-{
-  int ID; // persistent ID to aid in specific reverting
-  gentity_t *ent; // who, NULL if they've disconnected (or aren't an ent)
-  char name[ MAX_NETNAME ]; // who, saves name if ent is NULL
-  int buildable; // what
-  vec3_t origin; // where
-  vec3_t angles; // which way round
-  vec3_t origin2; // I don't know what the hell these are, but layoutsave saves
-  vec3_t angles2; // them so I will do the same
-  buildableFate_t fate; // was it built, destroyed or deconned
-  buildHistory_t *next; // next oldest change
-  buildHistory_t *marked; // linked list of markdecon buildings taken
-};
-
 //
 // this structure is cleared as each map is entered
 //
@@ -709,16 +678,12 @@ typedef struct
 
   qbool          uncondAlienWin;
   qbool          uncondHumanWin;
-  qbool          alienTeamLocked;
-  qbool          humanTeamLocked;
   qbool paused;
   int pausedTime;
 
   char              layout[ MAX_QPATH ];
 
   pTeam_t           surrenderTeam;
-  buildHistory_t    *buildHistory;
-  int               lastBuildID;
   int               lastTeamUnbalancedTime;
   int               numTeamWarnings;  
   int               lastMsgTime;
@@ -729,15 +694,6 @@ typedef struct
   int               frameStartTime;
 
 } level_locals_t;
-
-#define CMD_CHEAT         0x01
-#define CMD_MESSAGE       0x02 // sends message to others
-#define CMD_TEAM          0x04 // must be on a team
-#define CMD_NOTEAM        0x08 // must not be on a team
-#define CMD_ALIEN         0x10
-#define CMD_HUMAN         0x20
-#define CMD_LIVING        0x40
-#define CMD_INTERMISSION  0x80 // valid during intermission
 
 typedef struct
 {
@@ -760,23 +716,13 @@ char      *G_NewString( const char *string );
 //
 // g_cmds.c
 //
-void      Cmd_Score_f( gentity_t *ent );
-void      G_StopFromFollowing( gentity_t *ent );
 void      G_StopFollowing( gentity_t *ent );
 qbool  G_FollowNewClient( gentity_t *ent, int dir );
-void      G_ToggleFollow( gentity_t *ent );
+void      Cmd_Follow_f( gentity_t *ent, qbool toggle );
 qbool  G_MatchOnePlayer( int *plist, char *err, int len );
-int       G_ClientNumbersFromString( const char *s, int *plist );
-void G_Say( gentity_t *ent, gentity_t *target, int mode, const char *chatText );
-int       G_SayArgc( void );
-qbool  G_SayArgv( int n, char *buffer, int bufferLength );
-char      *G_SayConcatArgs( int start );
 void      G_LeaveTeam( gentity_t *self );
 void      G_ChangeTeam( gentity_t *ent, pTeam_t newTeam );
-void      SanitizeString( const char *in, char *out );
 void      G_RevertVote( gclient_t *client );
-void      Cmd_Share_f( gentity_t *ent );
-void      Cmd_Donate_f( gentity_t *ent );
 
 //
 // g_physics.c
@@ -820,31 +766,23 @@ qbool          AHovel_Blocked( gentity_t *hovel, gentity_t *player, qbool provid
 gentity_t         *G_CheckSpawnPoint( int spawnNum, vec3_t origin, vec3_t normal,
                     buildable_t spawn, vec3_t spawnOrigin );
 
-qbool          G_IsPowered( vec3_t origin );
-qbool          G_IsDCCBuilt( void );
-qbool          G_IsOvermindBuilt( void );
+qbool          G_isPower( vec3_t origin );
+qbool          G_isDCC( void );
+qbool          G_isOvermind( void );
 
 void              G_BuildableThink( gentity_t *ent, int msec );
 qbool          G_BuildableRange( vec3_t origin, float r, buildable_t buildable );
-itemBuildError_t  G_CanBuild( gentity_t *ent, buildable_t buildable, int distance, vec3_t origin );
-qbool G_BuildingExists( int bclass ) ;
-qbool          G_BuildIfValid( gentity_t *ent, buildable_t buildable );
-void              G_SetBuildableAnim( gentity_t *ent, buildableAnimNumber_t anim, qbool force );
-void              G_SetIdleBuildableAnim( gentity_t *ent, buildableAnimNumber_t anim );
+itemBuildError_t  G_itemFits( gentity_t *ent, buildable_t buildable, int distance, vec3_t origin );
+gentity_t         *G_buildItem( gentity_t *builder, buildable_t buildable, vec3_t origin, vec3_t angles );
+qbool          G_ValidateBuild( gentity_t *ent, buildable_t buildable );
+void              G_setBuildableAnim( gentity_t *ent, buildableAnimNumber_t anim, qbool force );
+void              G_setIdleBuildableAnim( gentity_t *ent, buildableAnimNumber_t anim );
 void              G_SpawnBuildable(gentity_t *ent, buildable_t buildable);
 void              FinishSpawningBuildable( gentity_t *ent );
-void              G_CheckDBProtection( void );
 void              G_LayoutSave( char *name );
 int               G_LayoutList( const char *map, char *list, int len );
 void              G_LayoutSelect( void );
 void              G_LayoutLoad( void );
-void              G_BaseSelfDestruct( pTeam_t team );
-gentity_t         *G_InstantBuild( buildable_t buildable, vec3_t origin, vec3_t angles, vec3_t origin2, vec3_t angles2 );
-void              G_SpawnRevertedBuildable( buildHistory_t *bh, qbool mark );
-void              G_CommitRevertedBuildable( gentity_t *ent );
-qbool          G_RevertCanFit( buildHistory_t *bh );
-int               G_LogBuild( buildHistory_t *new );
-int               G_CountBuildLog( void );
 
 //
 // g_utils.c
@@ -989,7 +927,7 @@ void      G_UpdateZaps( int msec );
 //
 void      G_AddCreditToClient( gclient_t *client, short credit, qbool cap );
 team_t    TeamCount( int ignoreClientNum, int team );
-void      G_SetClientViewAngle( gentity_t *ent, vec3_t angle );
+void      SetClientViewAngle( gentity_t *ent, vec3_t angle );
 gentity_t *G_SelectTremulousSpawnPoint( pTeam_t team, vec3_t preference, vec3_t origin, vec3_t angles );
 gentity_t *G_SelectSpawnPoint( vec3_t avoidPoint, vec3_t origin, vec3_t angles );
 gentity_t *G_SelectAlienLockSpawnPoint( vec3_t origin, vec3_t angles );
@@ -1033,8 +971,6 @@ void SendScoreboardMessageToAllClients( void );
 void QDECL G_Printf( const char *fmt, ... );
 void QDECL G_Error( const char *fmt, ... );
 void G_BroadcastServerCommand( int ignoreClient, const char *command );
-void CheckVote( void );
-void CheckTeamVote( int teamnum );
 void LogExit( const char *string );
 qbool G_Flood_Limited( gentity_t *ent );
 
@@ -1101,10 +1037,16 @@ void G_PredictPlayerMove( gentity_t *ent, float frametime );
 //
 // g_ptr.c
 //
-void                G_UpdatePTRConnection( gclient_t *client );
-connectionRecord_t  *G_GenerateNewConnection( gclient_t *client );
-void                G_ResetPTRConnections( void );
-connectionRecord_t  *G_FindConnectionForCode( int code );
+void
+G_UpdatePTRConnection(gclient_t *client);
+connectionRecord_t *
+G_GenerateNewConnection(gclient_t *client);
+qbool
+G_VerifyPTRC(int code);
+void
+G_ResetPTRConnections(void);
+connectionRecord_t *
+G_FindConnectionForCode(int code);
 
 
 //some maxs

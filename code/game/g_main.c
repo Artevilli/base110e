@@ -586,13 +586,6 @@ static void G_InitGame( int levelTime, int randomSeed, int restart )
   G_CountSpawns( );
 
   G_ResetPTRConnections( );
-  
-  if(g_lockTeamsAtStart.integer)
-  {
-    level.alienTeamLocked=qtrue;
-    level.humanTeamLocked=qtrue;
-    trap_Cvar_Set( "g_lockTeamsAtStart", "0" );
-  }
 }
 
 /*
@@ -1564,17 +1557,6 @@ void ExitLevel( void )
 {
   int       i;
   gclient_t *cl;
-  buildHistory_t *tmp, *mark;
-
-  while( ( tmp = level.buildHistory ) )
-  {
-    level.buildHistory = level.buildHistory->next;
-    while( ( mark = tmp ) )
-    {
-      tmp = tmp->marked;
-      G_Free( mark );
-    }
-  }
 
   level.intermissiontime = 0;
 
@@ -1836,11 +1818,6 @@ CheckIntermissionExit(void)
       continue;
     }
 
-    if (cl->ps.stats[STAT_PTEAM] == PTE_NONE)
-    {
-      continue;
-    }
-
     if (cl->readyToExit)
     {
       ready++;
@@ -1882,7 +1859,7 @@ CheckIntermissionExit(void)
     return;
   }
 
-  //the first person to ready starts the thirty second timeout
+  //the first person to ready starts the ten second timeout
   if (!level.readyToExit)
   {
     level.readyToExit = qtrue;
@@ -2078,7 +2055,7 @@ CheckVote(void)
 CheckTeamVote
 ==================
 */
-void
+static void
 CheckTeamVote(int team)
 {
   int cs_offset;
@@ -2215,7 +2192,6 @@ CheckCvars
 void CheckCvars( void )
 {
   static int lastPasswordModCount   = -1;
-  static int lastMarkDeconModCount  = -1;
   static int lastSDTimeModCount = -1;
 
   if( lastPasswordModCount != g_password.modificationCount )
@@ -2226,27 +2202,6 @@ void CheckCvars( void )
       trap_Cvar_Set( "g_needpass", "1" );
     else
       trap_Cvar_Set( "g_needpass", "0" );
-  }
-
-  // Unmark any structures for deconstruction when
-  // the server setting is changed
-  if( g_markDeconstruct.modificationCount != lastMarkDeconModCount )
-  {
-    int       i;
-    gentity_t *ent;
-
-    lastMarkDeconModCount = g_markDeconstruct.modificationCount;
-
-    for( i = 1, ent = g_entities + i ; i < level.num_entities ; i++, ent++ )
-    {
-      if( !ent->inuse )
-        continue;
-
-      if( ent->s.eType != ET_BUILDABLE )
-        continue;
-
-      ent->deconstruct = qfalse;
-    }
   }
 
   if( g_suddenDeathTime.modificationCount != lastSDTimeModCount )
