@@ -513,6 +513,9 @@ Cmd_Kill_f
 static void
 Cmd_Kill_f(gentity_t *ent)
 {
+  qbool hasGranger = (ent->client->pers.classSelection == PCL_ALIEN_BUILDER0 || ent->client->pers.classSelection == PCL_ALIEN_BUILDER0_UPG);
+  qbool hasCkit = (BG_InventoryContainsWeapon(WP_HBUILD, ent->client->ps.stats) || BG_InventoryContainsWeapon(WP_HBUILD2, ent->client->ps.stats));
+
   if (ent->client->sess.sessionTeam == TEAM_SPECTATOR)
   {
     return;
@@ -539,9 +542,16 @@ Cmd_Kill_f(gentity_t *ent)
     return;
   }
 
+  //guard against selling the HBUILD weapons exploit
+  if ((hasGranger || hasCkit) && ent->client->ps.stats[STAT_MISC] > 0)
+  {
+    trap_SendServerCommand(ent - g_entities, "print \"Wait for build timer to expire.\n\"");
+    return;
+  }
+
   ent->flags &= ~FL_GODMODE;
-  ent->client->ps.stats[ STAT_HEALTH ] = ent->health = -999;
-  player_die( ent, ent, ent, 100000, MOD_SUICIDE );
+  ent->client->ps.stats[STAT_HEALTH] = ent->health = -999;
+  player_die(ent, ent, ent, 100000, MOD_SUICIDE);
 }
 
 
@@ -1605,7 +1615,7 @@ Cmd_Class_f(gentity_t *ent)
         ent->client->ps.stats[STAT_PCLASS] = newClass;
       }
     }
-    else if(ent->client->pers.teamSelection == PTE_HUMANS)
+    else if (ent->client->pers.teamSelection == PTE_HUMANS)
     {
       //set the item to spawn with
       if (!Q_stricmp(s, BG_FindNameForWeapon(WP_MACHINEGUN)) && BG_WeaponIsAllowed(WP_MACHINEGUN))
@@ -1726,7 +1736,7 @@ Cmd_Class_f(gentity_t *ent)
     if (ent->client->pers.teamSelection == PTE_HUMANS)
     {
       //humans cannot use this command whilst alive
-      if(ent->client->pers.classSelection != PCL_NONE)
+      if (ent->client->pers.classSelection != PCL_NONE)
       {
         trap_SendServerCommand(ent - g_entities, va("print \"You must be dead to use the class command\n\""));
         return;
@@ -1785,7 +1795,7 @@ Cmd_Destroy_f(gentity_t *ent, qbool deconstruct)
     trap_Trace(&tr, ent->client->ps.origin, NULL, NULL, end, ent->s.number, MASK_PLAYERSOLID);
     traceEnt = &g_entities[tr.entityNum];
 
-    if(tr.fraction < 1.0f && (traceEnt->s.eType == ET_BUILDABLE) && (traceEnt->biteam == ent->client->pers.teamSelection) && ((ent->client->ps.weapon >= WP_ABUILD) && (ent->client->ps.weapon <= WP_HBUILD)))
+    if (tr.fraction < 1.0f && (traceEnt->s.eType == ET_BUILDABLE) && (traceEnt->biteam == ent->client->pers.teamSelection) && ((ent->client->ps.weapon >= WP_ABUILD) && (ent->client->ps.weapon <= WP_HBUILD)))
     {
       //Don't allow destruction of hovel with granger inside
       if (traceEnt->s.modelindex == BA_A_HOVEL && traceEnt->active)
@@ -2469,18 +2479,23 @@ Cmd_Build_f(gentity_t *ent)
 Cmd_Boost_f
 =================
 */
-void Cmd_Boost_f( gentity_t *ent )
+static void
+Cmd_Boost_f(gentity_t *ent)
 {
-  if( BG_InventoryContainsUpgrade( UP_JETPACK, ent->client->ps.stats ) &&
-      BG_UpgradeIsActive( UP_JETPACK, ent->client->ps.stats ) )
+  if (BG_InventoryContainsUpgrade(UP_JETPACK, ent->client->ps.stats) && BG_UpgradeIsActive(UP_JETPACK, ent->client->ps.stats))
+  {
     return;
+  }
 
-  if( ent->client->pers.cmd.buttons & BUTTON_WALKING )
+  if (ent->client->pers.cmd.buttons & BUTTON_WALKING)
+  {
     return;
+  }
 
-  if( ( ent->client->ps.stats[ STAT_PTEAM ] == PTE_HUMANS ) &&
-      ( ent->client->ps.stats[ STAT_STAMINA ] > 0 ) )
-    ent->client->ps.stats[ STAT_STATE ] |= SS_SPEEDBOOST;
+  if ((ent->client->ps.stats[STAT_PTEAM] == PTE_HUMANS) && (ent->client->ps.stats[STAT_STAMINA] > 0))
+  {
+    ent->client->ps.stats[STAT_STATE] |= SS_SPEEDBOOST;
+  }
 }
  
  
@@ -2561,7 +2576,7 @@ G_FollowNewClient(gentity_t *ent, int dir)
   }
 
   //select any if no target exists
-  if((unsigned)clientnum >= level.maxclients)
+  if ((unsigned)clientnum >= level.maxclients)
   {
     clientnum = original = 0;
     selectAny = qtrue;
