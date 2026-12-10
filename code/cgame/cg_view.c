@@ -782,7 +782,7 @@ static int
 CG_CalcFov(void)
 {
   float x;
-  float phase;
+  //float phase;
   float v;
   int contents;
   float fov_x;
@@ -810,16 +810,16 @@ CG_CalcFov(void)
     }
     else
     {
-      fov_x = cg_fov.integer;
+      fov_x = cg_fov.value;
     }
 
-    if (fov_x < 1)
+    if (fov_x < 1.0)
     {
-      fov_x = 1;
+      fov_x = 1.0;
     }
-    else if (fov_x > 160)
+    else if (fov_x > 160.0)
     {
-      fov_x = 160;
+      fov_x = 160.0;
     }
 
     if (cg.spawnTime > (cg.time - FOVWARPTIME) && BG_ClassHasAbility(cg.predictedPlayerState.stats[STAT_PCLASS], SCA_FOVWARPS))
@@ -831,43 +831,65 @@ CG_CalcFov(void)
     }
 
     //account for zooms
-    zoomFov = BG_FindZoomFovForWeapon(cg.predictedPlayerState.weapon);
-
-    if (!cg_fovCustom.integer)
+    if (!cg_zoomFovCustom.integer)
     {
-      if (zoomFov < 1)
-      {
-        zoomFov = 1;
-      }
-      else if (zoomFov > attribFov)
-      {
-        zoomFov = attribFov;
-      }
+      zoomFov = BG_FindZoomFovForWeapon(cg.predictedPlayerState.weapon);
     }
     else
     {
-      if (zoomFov < 1)
+      zoomFov = cg_zoomFov.value;
+    }
+
+    if (zoomFov < 1.0)
+    {
+      zoomFov = 1.0;
+    }
+    else
+    {
+      if (!cg_fovCustom.integer)
       {
-        zoomFov = 1;
+        if (zoomFov > attribFov)
+        {
+          zoomFov = attribFov;
+        }
       }
-      else if (zoomFov > cg_fov.integer)
+      else
       {
-        zoomFov = cg_fov.integer;
+        if (zoomFov > cg_fov.integer)
+        {
+          zoomFov = cg_fov.integer;
+        }
       }
     }
 
     //TA: only do all the zoom stuff if the client CAN zoom
-    if (BG_WeaponCanZoom(cg.predictedPlayerState.weapon))
+    if (BG_WeaponCanZoom(cg.predictedPlayerState.weapon) || cg_zoomFovCustom.integer)
     {
       if (cg.zoomed)
       {
         f = (cg.time - cg.zoomTime) / (float)ZOOM_TIME;
-        fov_x = f > 1.0 ? zoomFov:fov_x + f * (zoomFov - fov_x);
+
+        if (f > 1.0)
+        {
+          fov_x = zoomFov;
+        }
+        else
+        {
+          fov_x = fov_x + f * (zoomFov - fov_x);
+        }
       }
       else
       {
         f = (cg.time - cg.zoomTime) / (float)ZOOM_TIME;
-        fov_x = f > 1.0 ? fov_x:zoomFov + f * (fov_x - zoomFov);
+
+        if (f > 1.0)
+        {
+          //fov_x = fov_x;
+        }
+        else
+        {
+          fov_x = zoomFov + f * (fov_x - zoomFov);
+        }
       }
     }
   }
@@ -892,19 +914,23 @@ CG_CalcFov(void)
 
   if (contents & (CONTENTS_WATER | CONTENTS_SLIME | CONTENTS_LAVA))
   {
-    phase = cg.time / 1000.0 * WAVE_FREQUENCY * M_PI * 2;
-    v = WAVE_AMPLITUDE * sin(phase);
+    //phase = cg.time / 1000.0 * WAVE_FREQUENCY * M_PI * 2;
+    //v = WAVE_AMPLITUDE * sin(phase);
+    v = WAVE_AMPLITUDE * sin((cg.time % 16419587) / 397.87735f); //result is very close to original
     fov_x += v;
     fov_y -= v;
     inwater = qtrue;
   }
   else
+  {
     inwater = qfalse;
+  }
 
   if (cg.predictedPlayerState.stats[STAT_STATE] & SS_POISONCLOUDED && cg.predictedPlayerState.stats[STAT_HEALTH] > 0 && !(cg.snap->ps.pm_flags & PMF_FOLLOW))
   {
-    phase = cg.time / 1000.0 * PCLOUD_ZOOM_FREQUENCY * M_PI * 2;
-    v = PCLOUD_ZOOM_AMPLITUDE * sin(phase);
+    //phase = cg.time / 1000.0 * PCLOUD_ZOOM_FREQUENCY * M_PI * 2;
+    //v = PCLOUD_ZOOM_AMPLITUDE * sin(phase);
+    v = PCLOUD_ZOOM_AMPLITUDE * sin((cg.time % 1094639) / 227.35848f); //result is very close to original
     v *= 1.0f - ((cg.time - cg.poisonedTime) / (float)LEVEL1_PCLOUD_TIME);
     fov_x += v;
     fov_y += v;
