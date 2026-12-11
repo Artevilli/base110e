@@ -24,6 +24,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "cg_local.h"
 
+static qbool customZoom = qfalse;
+
 typedef struct
 {
   char      *command;
@@ -181,6 +183,7 @@ static void CG_AlienBuilderText( char *text, playerState_t *ps )
 {
   buildable_t   buildable = ps->stats[ STAT_BUILDABLE ] & ~SB_VALID_TOGGLEBIT;
   entityState_t *es;
+  qbool isAdvGranger = ps->stats[STAT_PCLASS] == PCL_ALIEN_BUILDER0_UPG;
 
   if( buildable > BA_NONE )
   {
@@ -226,7 +229,12 @@ static void CG_AlienBuilderText( char *text, playerState_t *ps )
     }
   }
 
-  if( ps->stats[ STAT_PCLASS ] == PCL_ALIEN_BUILDER0_UPG )
+  if (customZoom == qtrue && isAdvGranger == qfalse)
+  {
+    Q_strcat(text, MAX_TUTORIAL_TEXT, va("Hold %s to zoom\n", CG_KeyNameForCommand("+zoom")));
+  }
+
+  if (isAdvGranger == qtrue)
   {
     if( ( ps->stats[ STAT_BUILDABLE ] & ~SB_VALID_TOGGLEBIT ) == BA_NONE )
     {
@@ -238,6 +246,11 @@ static void CG_AlienBuilderText( char *text, playerState_t *ps )
     Q_strcat( text, MAX_TUTORIAL_TEXT,
         va( "Press %s to launch a projectile\n",
           CG_KeyNameForCommand( "+button2" ) ) );
+
+    if (customZoom == qtrue)
+    {
+      Q_strcat(text, MAX_TUTORIAL_TEXT, va("Hold %s to zoom\n", CG_KeyNameForCommand("+zoom")));
+    }
 
     Q_strcat( text, MAX_TUTORIAL_TEXT,
         va( "Press %s to walk on walls\n",
@@ -255,6 +268,11 @@ static void CG_AlienLevel0Text( char *text, playerState_t *ps )
 {
   Q_strcat( text, MAX_TUTORIAL_TEXT,
       "Touch a human to damage it\n" );
+
+  if (customZoom == qtrue)
+  {
+    Q_strcat(text, MAX_TUTORIAL_TEXT, va("Hold %s to zoom\n", CG_KeyNameForCommand("+zoom")));
+  }
 
   Q_strcat( text, MAX_TUTORIAL_TEXT,
       va( "Press %s to walk on walls\n",
@@ -281,6 +299,11 @@ static void CG_AlienLevel1Text( char *text, playerState_t *ps )
     Q_strcat( text, MAX_TUTORIAL_TEXT,
         va( "Press %s to spray poisonous gas\n",
           CG_KeyNameForCommand( "+button5" ) ) );
+  }
+
+  if (customZoom == qtrue)
+  {
+    Q_strcat(text, MAX_TUTORIAL_TEXT, va("Hold %s to zoom\n", CG_KeyNameForCommand("+zoom")));
   }
 
   Q_strcat( text, MAX_TUTORIAL_TEXT,
@@ -310,6 +333,11 @@ static void CG_AlienLevel2Text( char *text, playerState_t *ps )
   Q_strcat( text, MAX_TUTORIAL_TEXT,
       va( "Hold down %s then touch a wall to wall jump\n",
         CG_KeyNameForCommand( "+moveup" ) ) );
+
+  if (customZoom == qtrue)
+  {
+    Q_strcat(text, MAX_TUTORIAL_TEXT, va("Hold %s to zoom\n", CG_KeyNameForCommand("+zoom")));
+  }
 }
 
 
@@ -334,6 +362,11 @@ static void CG_AlienLevel3Text( char *text, playerState_t *ps )
   Q_strcat( text, MAX_TUTORIAL_TEXT,
       va( "Hold down and release %s to pounce\n",
         CG_KeyNameForCommand( "+button5" ) ) );
+
+  if (customZoom == qtrue)
+  {
+    Q_strcat(text, MAX_TUTORIAL_TEXT, va("Hold %s to zoom\n", CG_KeyNameForCommand("+zoom")));
+  }
 }
 
 
@@ -351,6 +384,11 @@ static void CG_AlienLevel4Text( char *text, playerState_t *ps )
   Q_strcat( text, MAX_TUTORIAL_TEXT,
       va( "Hold down and release %s to charge\n",
         CG_KeyNameForCommand( "+button5" ) ) );
+
+  if (customZoom == qtrue)
+  {
+    Q_strcat(text, MAX_TUTORIAL_TEXT, va("Hold %s to zoom\n", CG_KeyNameForCommand("+zoom")));
+  }
 }
 
 
@@ -470,9 +508,11 @@ static void CG_HumanText( char *text, playerState_t *ps )
               CG_KeyNameForCommand( "+attack" ),
               BG_FindHumanNameForWeapon( ps->weapon ) ) );
 
-        Q_strcat( text, MAX_TUTORIAL_TEXT,
-            va( "Hold %s to zoom\n",
-              CG_KeyNameForCommand( "+zoom" ) ) );
+        if (customZoom == qfalse)
+        {
+          Q_strcat(text, MAX_TUTORIAL_TEXT, va("Hold %s to zoom\n", CG_KeyNameForCommand("+zoom")));
+        }
+
         break;
 
       case WP_PAIN_SAW:
@@ -501,6 +541,11 @@ static void CG_HumanText( char *text, playerState_t *ps )
       default:
         break;
     }
+  }
+
+  if (customZoom == qtrue)
+  {
+    Q_strcat(text, MAX_TUTORIAL_TEXT, va("Hold %s to zoom\n", CG_KeyNameForCommand("+zoom")));
   }
 
   Q_strcat( text, MAX_TUTORIAL_TEXT,
@@ -599,6 +644,8 @@ const char *CG_TutorialText( void )
 
   text[ 0 ] = '\0';
   ps = &cg.snap->ps;
+
+  customZoom = cg_zoomFovCustom.integer ? qtrue:qfalse;
 
   if( !cg.intermissionStarted && !cg.demoPlayback )
   {
