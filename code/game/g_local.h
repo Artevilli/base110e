@@ -202,10 +202,8 @@ struct gentity_s
   qbool          dcced;              // controlled by a dcc or not?
   qbool          spawned;            // whether or not this buildable has finished spawning
   int               buildTime;          // when this buildable was built
-  int               animTime;           // last animation change
   int               time1000;           // timer evaluated every second
   qbool          deconstruct;        // deconstruct if no BP left
-  int               deconstructTime;    // time at which structure marked
   int               overmindAttackTimer;
   int               overmindDyingTimer;
   int               overmindSpawnsTimer;
@@ -217,7 +215,6 @@ struct gentity_s
   int               spawnBlockTime;
 
   int               credits[ MAX_CLIENTS ];     // human credits for each client
-  qbool          creditsHash[ MAX_CLIENTS ]; // track who has claimed credit
   int               killedBy;                   // clientNum of killer
 
   gentity_t         *targeted;          // true if the player is currently a valid target of a turret

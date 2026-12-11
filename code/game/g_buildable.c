@@ -809,7 +809,7 @@ pain function for Alien Spawn
 */
 void ABarricade_Pain( gentity_t *self, gentity_t *attacker, int damage )
 {
-  if( rand( ) % 1 )
+  if( rand( ) % 2 )
     G_setBuildableAnim( self, BANIM_PAIN1, qfalse );
   else
     G_setBuildableAnim( self, BANIM_PAIN2, qfalse );
@@ -3311,7 +3311,7 @@ void G_LayoutLoad( void )
 {
   fileHandle_t f;
   int len;
-  char *layout;
+  char *layout, *layoutHead;
   char map[ MAX_QPATH ];
   int buildable = BA_NONE;
   vec3_t origin = { 0.0f, 0.0f, 0.0f };
@@ -3332,9 +3332,9 @@ void G_LayoutLoad( void )
     G_Printf( "ERROR: layout %s could not be opened\n", level.layout );
     return;
   }
-  layout = G_Alloc( len + 1 );
+  layoutHead = layout = G_Alloc( len + 1 );
   trap_FS_Read( layout, len, f );
-  *( layout + len ) = '\0';
+  layout[ len ] = '\0';
   trap_FS_FCloseFile( f );
   while( *layout )
   {
@@ -3342,7 +3342,7 @@ void G_LayoutLoad( void )
     {
       G_Printf( S_COLOR_RED "ERROR: line overflow in %s before \"%s\"\n",
        va( "layouts/%s/%s.dat", map, level.layout ), line );
-      return; 
+      break; 
     }
     line[ i++ ] = *layout;
     line[ i ] = '\0';
@@ -3364,4 +3364,5 @@ void G_LayoutLoad( void )
     }
     layout++;
   }
+  G_Free( layoutHead );
 }
