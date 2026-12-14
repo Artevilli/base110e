@@ -261,28 +261,49 @@ CG_EntityEffects(centity_t *cent)
 
   if (CG_IsTrailSystemValid(&cent->muzzleTS))
   {
-    if (linearLight)
+    if (es->modelindex == BA_H_TESLAGEN)
     {
-      if (es->modelindex == BA_H_TESLAGEN && cg_teslaTrailRadius.integer)
-      {
-        vec3_t front, back;
+      vec3_t front, back;
 
-        CG_AttachmentPoint(&cent->muzzleTS->frontAttachment, front);
-        CG_AttachmentPoint(&cent->muzzleTS->backAttachment, back);
-        trap_R_AddLinearLightToScene(front, back, cg_teslaTrailRadius.value, 0.6f, 0.6f, 1.0f);
+      CG_AttachmentPoint(&cent->muzzleTS->frontAttachment, front);
+      CG_AttachmentPoint(&cent->muzzleTS->backAttachment, back);
+
+      //FIXME: make this use target heath
+      if (Distance(front, back) < (TESLAGEN_RANGE * M_ROOT3))
+      {
+        if (linearLight && cg_teslaTrailRadius.integer)
+        {
+          trap_R_AddLinearLightToScene(front, back, cg_teslaTrailRadius.value, 0.6f, 0.6f, 1.0f);
+        }
       }
-
-      if (es->modelindex == BA_H_REACTOR && cg_reactorTrailRadius.integer)
+      else
       {
-        vec3_t front, back;
-
-        CG_AttachmentPoint(&cent->muzzleTS->frontAttachment, front);
-        CG_AttachmentPoint(&cent->muzzleTS->backAttachment, back);
-        trap_R_AddLinearLightToScene(front, back, cg_reactorTrailRadius.value, 0.6f, 0.6f, 1.0f);
+        CG_DestroyTrailSystem(&cent->muzzleTS);
       }
     }
 
-    if (cg.time - cent->muzzleTSDeathTime > cg_teslaTrailTime.integer && CG_IsTrailSystemValid(&cent->muzzleTS))
+    if (es->modelindex == BA_H_REACTOR)
+    {
+      vec3_t front, back;
+
+      CG_AttachmentPoint(&cent->muzzleTS->frontAttachment, front);
+      CG_AttachmentPoint(&cent->muzzleTS->backAttachment, back);
+
+      //FIXME: make this use target health
+      if (Distance(front, back) < (TESLAGEN_RANGE * M_ROOT3))
+      {
+        if (linearLight && cg_reactorTrailRadius.integer)
+        {
+          trap_R_AddLinearLightToScene(front, back, cg_reactorTrailRadius.value, 0.6f, 0.6f, 1.0f);
+        }
+      }
+      else
+      {
+        CG_DestroyTrailSystem(&cent->muzzleTS);
+      }
+    }
+
+    if (cg.time - cent->muzzleTSDeathTime > cg_teslaTrailTime.integer)
     {
       CG_DestroyTrailSystem(&cent->muzzleTS);
     }
