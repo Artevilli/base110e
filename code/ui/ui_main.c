@@ -5931,6 +5931,11 @@ void UI_DrawConnectScreen( qbool overlay ) {
   Text_PaintCenter(centerPoint, 600, scale, colorWhite, Info_ValueForKey( cstate.updateInfoString, "motd" ), 0);
   // print any server info (server full, bad version, etc)
   if ( cstate.connState < CA_CONNECTED ) {
+    if (cstate.messageString[strlen(cstate.messageString) - 1] == '\n')
+    {
+      cstate.messageString[strlen(cstate.messageString) - 1] = '\0';
+    }
+
     Text_PaintCenter_AutoWrapped(centerPoint, yStart + 176, 630, 20, scale, colorWhite, cstate.messageString, 0);
   }
 
