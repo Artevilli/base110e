@@ -425,7 +425,7 @@ Cmd_Notarget_f(gentity_t *ent)
 {
   const char *msg;
 
-  if (!CheatsOk)
+  if (!CheatsOk(ent))
   {
     return;
   }

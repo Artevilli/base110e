@@ -1652,7 +1652,7 @@ CG_DrawStageReport
 static void CG_DrawStageReport( rectDef_t *rect, float text_x, float text_y,
     vec4_t color, float scale, int align, int textStyle )
 {
-  char  s[ MAX_TOKEN_CHARS ];
+  char  s[ MAX_TOKEN_CHARS ] = {0};
   int   tx, w, kills;
 
   if( cg.snap->ps.stats[ STAT_PTEAM ] == PTE_NONE && !cg.intermissionStarted )
@@ -1929,12 +1929,11 @@ static void CG_DrawClock( rectDef_t *rect, float text_x, float text_y,
   char    *s;
   int     i, tx, w, totalWidth, strLength;
   qtime_t qt;
-  int     t;
 
   if( !cg_drawClock.integer )
     return;
 
-  t = trap_RealTime( &qt );
+  trap_RealTime( &qt );
 
   if( cg_drawClock.integer == 2 )
   {
@@ -2925,10 +2924,6 @@ CG_DrawLighting
 */
 static void CG_DrawLighting( void )
 {
-  centity_t   *cent;
-
-  cent = &cg_entities[ cg.snap->ps.clientNum ];
-
   //fade to black if stamina is low
   if( ( cg.snap->ps.stats[ STAT_STAMINA ] < -800 ) &&
       ( cg.snap->ps.stats[ STAT_PTEAM ] == PTE_HUMANS ) )
@@ -2936,7 +2931,7 @@ static void CG_DrawLighting( void )
     vec4_t black = { 0, 0, 0, 0 };
     black[ 3 ] = 1.0 - ( (float)( cg.snap->ps.stats[ STAT_STAMINA ] + 1000 ) / 200.0f );
     trap_R_SetColor( black );
-    CG_DrawPic( 0, 0, 640, 480, cgs.media.whiteShader );
+    CG_DrawPic( 0, 0, cgs.glconfig.vidWidth, cgs.glconfig.vidHeight, cgs.media.whiteShader );
     trap_R_SetColor( NULL );
   }
 }

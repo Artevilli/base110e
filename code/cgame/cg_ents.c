@@ -35,7 +35,7 @@ Draws a bounding box face
 */
 static void CG_DrawBoxFace( vec3_t a, vec3_t b, vec3_t c, vec3_t d )
 {
-  polyVert_t  verts[ 4 ];
+  polyVert_t  verts[ 4 ] = {0};
   vec4_t      color = { 255.0f, 0.0f, 0.0f, 128.0f };
 
   VectorCopy( d, verts[ 0 ].xyz );

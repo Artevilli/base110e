@@ -770,6 +770,7 @@ qbool          G_isOvermind( void );
 void              G_BuildableThink( gentity_t *ent, int msec );
 qbool          G_BuildableRange( vec3_t origin, float r, buildable_t buildable );
 itemBuildError_t  G_itemFits( gentity_t *ent, buildable_t buildable, int distance, vec3_t origin );
+qbool             G_itemExists( int bclass );
 gentity_t         *G_buildItem( gentity_t *builder, buildable_t buildable, vec3_t origin, vec3_t angles );
 qbool          G_ValidateBuild( gentity_t *ent, buildable_t buildable );
 void              G_setBuildableAnim( gentity_t *ent, buildableAnimNumber_t anim, qbool force );
@@ -1061,7 +1062,7 @@ G_MapExist(const char *map);
 extern  level_locals_t  level;
 extern  gentity_t       g_entities[ MAX_GENTITIES ];
 
-#define FOFS(x) ((int)&(((gentity_t *)0)->x))
+#define FOFS(x) ((intptr_t)&(((gentity_t *)0)->x))
 
 #define EXTERN_G_CVAR
 #include "g_cvar.h"

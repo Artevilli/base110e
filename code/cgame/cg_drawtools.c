@@ -35,7 +35,7 @@ Draw a quad in 3 space - basically CG_DrawPic in 3 space
 */
 void CG_DrawPlane( vec3_t origin, vec3_t down, vec3_t right, qhandle_t shader )
 {
-  polyVert_t  verts[ 4 ];
+  polyVert_t  verts[ 4 ] = {0};
   vec3_t      temp;
 
   VectorCopy( origin, verts[ 0 ].xyz );

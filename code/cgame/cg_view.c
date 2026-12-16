@@ -960,7 +960,7 @@ static void CG_DrawSurfNormal( void )
 {
   trace_t     tr;
   vec3_t      end, temp;
-  polyVert_t  normal[ 4 ];
+  polyVert_t  normal[ 4 ] = {0};
   vec4_t      color = { 0.0f, 255.0f, 0.0f, 128.0f };
 
   VectorMA( cg.refdef.vieworg, 8192, cg.refdef.viewaxis[ 0 ], end );
