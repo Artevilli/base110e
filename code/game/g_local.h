@@ -202,6 +202,7 @@ struct gentity_s
   qbool          dcced;              // controlled by a dcc or not?
   qbool          spawned;            // whether or not this buildable has finished spawning
   int               buildTime;          // when this buildable was built
+  int               animTime;           // last animation change
   int               time1000;           // timer evaluated every second
   qbool          deconstruct;        // deconstruct if no BP left
   int               overmindAttackTimer;

@@ -744,16 +744,16 @@ G_Say(gentity_t *ent, gentity_t *target, int mode, const char *chatText)
 
     case
     SAY_ALL:
-      G_LogPrintf("say: %s^7: %s^7\n", ent->client->pers.netname, chatText);
+      G_LogPrintf("say: %s: %s\n", ent->client->pers.netname, chatText);
       Com_sprintf(name, sizeof(name), "%s%c%c"EC": ", ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE);
       color = COLOR_GREEN;
       break;
 
     case
     SAY_TEAM:
-      G_LogPrintf("sayteam: %s%s^7: %s^7\n", ent->client->pers.netname, chatText);
+      G_LogPrintf("sayteam: %s: %s\n", ent->client->pers.netname, chatText);
 
-      if (Team_GetLocationMsg( ent, location, sizeof(location)))
+      if (Team_GetLocationMsg(ent, location, sizeof(location)))
       {
         Com_sprintf(name, sizeof(name), EC"(%s%c%c"EC") (%s)"EC": ", ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE, location);
       }
@@ -761,7 +761,7 @@ G_Say(gentity_t *ent, gentity_t *target, int mode, const char *chatText)
       {
         Com_sprintf(name, sizeof(name), EC"(%s%c%c"EC")"EC": ", ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE);
       }
-      
+
       if (ent->client->pers.teamSelection == PTE_NONE)
       {
         color = COLOR_YELLOW;
@@ -786,7 +786,7 @@ G_Say(gentity_t *ent, gentity_t *target, int mode, const char *chatText)
 
       color = COLOR_MAGENTA;
       break;
-  }
+    }
 
   Q_strncpyz(text, chatText, sizeof(text));
 
@@ -890,9 +890,10 @@ Cmd_Tell_f(gentity_t *ent)
 Cmd_Where_f
 ==================
 */
-void Cmd_Where_f( gentity_t *ent )
+static void
+Cmd_Where_f(gentity_t *ent)
 {
-  trap_SendServerCommand( ent-g_entities, va( "print \"%s\n\"", vtos( ent->s.origin ) ) );
+  trap_SendServerCommand(ent - g_entities, va("print \"%s\n\"", vtos(ent->s.origin)));
 }
 
 
@@ -1658,7 +1659,7 @@ Cmd_Class_f(gentity_t *ent)
     return;
   }
 
-  if (ent->client->pers.teamSelection == PTE_ALIENS && !( ent->client->ps.stats[STAT_STATE] & SS_INFESTING) && !(ent->client->ps.stats[STAT_STATE] & SS_HOVELING))
+  if (ent->client->pers.teamSelection == PTE_ALIENS && !(ent->client->ps.stats[STAT_STATE] & SS_INFESTING) && !(ent->client->ps.stats[STAT_STATE] & SS_HOVELING))
   {
     if (newClass == PCL_NONE)
     {
