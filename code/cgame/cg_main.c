@@ -1571,9 +1571,6 @@ void CG_Init( int serverMessageNum, int serverCommandSequence, int clientNum )
   BG_InitBuildableOverrides( );
   BG_InitAllowedGameElements( );
 
-  //TA: dyn memory
-  CG_InitMemory( );
-
   CG_RegisterCvars( );
 
   CG_InitConsoleCommands( );

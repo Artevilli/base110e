@@ -345,7 +345,6 @@ CGOBJ_ = \
   $(B)/$(MOD)/cgame/cg_ents.o \
   $(B)/$(MOD)/cgame/cg_event.o \
   $(B)/$(MOD)/cgame/cg_marks.o \
-  $(B)/$(MOD)/cgame/cg_mem.o \
   $(B)/$(MOD)/cgame/cg_particles.o \
   $(B)/$(MOD)/cgame/cg_players.o \
   $(B)/$(MOD)/cgame/cg_playerstate.o \
