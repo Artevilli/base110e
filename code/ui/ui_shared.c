@@ -206,6 +206,12 @@ const char *String_Alloc(const char *p) {
     }
 
     str  = UI_Alloc(sizeof(stringDef_t));
+
+    if (str == '\0')
+    {
+      return NULL;
+    }
+
     str->next = NULL;
     str->str = &strPool[ph];
     if (last) {
@@ -3724,7 +3730,9 @@ qbool Item_Bind_HandleKey(itemDef_t *item, int key, qbool down) {
       case K_BACKSPACE:
         id = BindingIDFromName(item->cvar);
         if (id != -1) {
+          DC->setBinding(g_bindings[id].bind1, "");
           g_bindings[id].bind1 = -1;
+          DC->setBinding(g_bindings[id].bind2, "");
           g_bindings[id].bind2 = -1;
         }
         Controls_SetConfig(qtrue);

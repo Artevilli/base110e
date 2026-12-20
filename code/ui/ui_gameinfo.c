@@ -136,60 +136,81 @@ static int UI_MapNameCompare( const void *a, const void *b )
   return Q_stricmp( A->mapName, B->mapName );
 }
 
+
 /*
 ===============
 UI_LoadArenas
 ===============
 */
-void UI_LoadArenas( void ) {
-  int     numdirs;
-  char    filename[128];
-  char    dirlist[8192];
-  char*   dirptr;
-  int     i, n;
-  int     dirlen;
-  char    *type;
+void
+UI_LoadArenas(qbool multiplayer)
+{
+  int numdirs;
+  char filename[128];
+  char dirlist[8192];
+  const char *dirptr;
+  int i, n;
+  int dirlen;
+  const char *type;
 
-  ui_numArenas = 0;
-  uiInfo.mapCount = 0;
-
-  // get all arenas from .arena files
-  numdirs = trap_FS_GetFileList("scripts", ".arena", dirlist, sizeof(dirlist) );
-  dirptr  = dirlist;
-  for (i = 0; i < numdirs; i++, dirptr += dirlen+1) {
-    dirlen = strlen(dirptr);
-    strcpy(filename, "scripts/");
-    strcat(filename, dirptr);
-    UI_LoadArenasFromFile(filename);
-  }
-  trap_Print( va( "%i arenas parsed\n", ui_numArenas ) );
-  if (UI_OutOfMemory()) {
-    trap_Print(S_COLOR_YELLOW"WARNING: not anough memory in pool to load all arenas\n");
-  }
-
-  for( n = 0; n < ui_numArenas; n++ )
+  if (multiplayer == qfalse)
   {
-      // determine type
-    type = Info_ValueForKey( ui_arenaInfos[ n ], "type" );
-    // if no type specified, it will be treated as "ffa"
+    ui_numArenas = 0;
 
-    if( *type && strstr( type, "tremulous" ) )
-      uiInfo.mapList[ uiInfo.mapCount ].typeBits |= ( 1 << 0 );
-    else
-      continue; //not a trem map
+    //get all arenas from .arena files
+    numdirs = trap_FS_GetFileList("scripts", ".arena", dirlist, sizeof(dirlist));
+    dirptr = dirlist;
 
-    uiInfo.mapList[uiInfo.mapCount].cinematic = -1;
-    uiInfo.mapList[uiInfo.mapCount].mapLoadName = String_Alloc(Info_ValueForKey(ui_arenaInfos[n], "map"));
-    uiInfo.mapList[uiInfo.mapCount].mapName = String_Alloc(Info_ValueForKey(ui_arenaInfos[n], "longname"));
-    uiInfo.mapList[uiInfo.mapCount].levelShot = -1;
-    uiInfo.mapList[uiInfo.mapCount].imageName = String_Alloc(va("levelshots/%s", uiInfo.mapList[uiInfo.mapCount].mapLoadName));
+    for(i = 0;i < numdirs;i++, dirptr += dirlen + 1)
+    {
+      dirlen = strlen(dirptr);
+      strcpy(filename, "scripts/");
+      strcat(filename, dirptr);
+      UI_LoadArenasFromFile(filename);
+    }
 
-    uiInfo.mapCount++;
-    if( uiInfo.mapCount >= MAX_ARENAS )
-      break;
+    trap_Print(va("%i arenas parsed\n", ui_numArenas));
+
+    if (UI_OutOfMemory())
+    {
+      trap_Print(S_COLOR_YELLOW "WARNING: not anough memory in pool to load all arenas\n");
+    }
   }
+  else
+  {
+    uiInfo.mapCount = 0;
 
-  qsort( uiInfo.mapList, uiInfo.mapCount, sizeof( mapInfo ), UI_MapNameCompare );
+    for(n = 0;n < ui_numArenas;n++)
+    {
+      //determine type
+      type = Info_ValueForKey(ui_arenaInfos[n], "type");
+      //if no type specified, it will be treated as "ffa"
+
+      if (*type && strstr(type, "tremulous"))
+      {
+        uiInfo.mapList[uiInfo.mapCount].typeBits |= (1 << 0);
+      }
+      else
+      {
+        continue; //not a trem map
+      }
+
+      uiInfo.mapList[uiInfo.mapCount].cinematic = -1;
+      uiInfo.mapList[uiInfo.mapCount].mapLoadName = String_Alloc(Info_ValueForKey(ui_arenaInfos[n], "map"));
+      uiInfo.mapList[uiInfo.mapCount].mapName = String_Alloc(Info_ValueForKey(ui_arenaInfos[n], "longname"));
+      uiInfo.mapList[uiInfo.mapCount].levelShot = -1;
+      uiInfo.mapList[uiInfo.mapCount].imageName = String_Alloc(va("levelshots/%s", uiInfo.mapList[uiInfo.mapCount].mapLoadName));
+
+      uiInfo.mapCount++;
+
+      if (uiInfo.mapCount >= MAX_ARENAS)
+      {
+        break;
+      }
+    }
+
+    qsort(uiInfo.mapList, uiInfo.mapCount, sizeof(mapInfo), UI_MapNameCompare);
+  }
 }
 
 

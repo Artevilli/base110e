@@ -3933,7 +3933,7 @@ static void UI_RunMenuScript(char **args) {
       trap_Cvar_Set("com_introPlayed", "1" );
       trap_Cmd_ExecuteText( EXEC_APPEND, "vid_restart\n" );
     } else if (Q_stricmp(name, "loadArenas") == 0) {
-      UI_LoadArenas();
+      UI_LoadArenas(qtrue);
       UI_MapCountByGameType(qfalse);
       Menu_SetFeederSelection(NULL, FEEDER_ALLMAPS, 0, "createserver");
     } else if (Q_stricmp(name, "loadServerInfo") == 0) {
@@ -5494,6 +5494,7 @@ void _UI_Init( qbool inGameLoad ) {
 /*  UI_ParseTeamInfo("teaminfo.txt");
   UI_LoadTeams();
   UI_ParseGameInfo("gameinfo.txt");*/
+  UI_LoadArenas(qfalse);
 
   menuSet = UI_Cvar_VariableString("ui_menuFiles");
   if (menuSet == NULL || menuSet[0] == '\0') {

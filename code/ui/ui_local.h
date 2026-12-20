@@ -264,7 +264,7 @@ void _UI_SetActiveMenu( uiMenuCommand_t menu );
 int UI_AdjustTimeByGame(int time);
 void UI_ShowPostGame(qbool newHigh);
 void UI_ClearScores( void );
-void UI_LoadArenas(void);
+void UI_LoadArenas(qbool multiplayer);
 void UI_ServerInfo(void);
 
 //
