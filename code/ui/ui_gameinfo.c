@@ -144,7 +144,7 @@ UI_LoadArenas
 void UI_LoadArenas( void ) {
   int     numdirs;
   char    filename[128];
-  char    dirlist[32500];
+  char    dirlist[8192];
   char*   dirptr;
   int     i, n;
   int     dirlen;
@@ -185,7 +185,7 @@ void UI_LoadArenas( void ) {
     uiInfo.mapList[uiInfo.mapCount].imageName = String_Alloc(va("levelshots/%s", uiInfo.mapList[uiInfo.mapCount].mapLoadName));
 
     uiInfo.mapCount++;
-    if( uiInfo.mapCount >= MAX_MAPS )
+    if( uiInfo.mapCount >= MAX_ARENAS )
       break;
   }
 
