@@ -553,22 +553,13 @@ static void CG_OffsetFirstPersonView( void )
   //provide some feedback for pouncing
   if (cg.predictedPlayerState.weapon == WP_ALEVEL3 || cg.predictedPlayerState.weapon == WP_ALEVEL3_UPG)
   {
-    usercmd_t cmd;
-    int cmdNum;
-    float time;
-    static int startTime = 0;
+    static int pounceTime;
 
-    cmdNum = trap_GetCurrentCmdNumber();
-    trap_GetUserCmd(cmdNum, &cmd);
-
-    if (!(cmd.buttons & BUTTON_ATTACK2))
+    if (!(cg.predictedPlayerState.eFlags & EF_FIRING2))
     {
-      startTime = cg.time;
+      pounceTime = cg.time;
     }
-
-    time = (float)(cg.time - startTime);
-
-    if (time > 0.0f)
+    else
     {
       float fraction1, fraction2;
       vec3_t forward;
@@ -576,7 +567,7 @@ static void CG_OffsetFirstPersonView( void )
       AngleVectors(angles, forward, NULL, NULL);
       VectorNormalize(forward);
 
-      fraction1 = time / (float)LEVEL3_POUNCE_CHARGE_TIME;
+      fraction1 = (float)(cg.time - pounceTime) / (float)LEVEL3_POUNCE_CHARGE_TIME;
 
       if (fraction1 > 1.0f)
       {
