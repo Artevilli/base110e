@@ -2512,7 +2512,14 @@ CG_RenderParticle(particle_t *p)
 
   scale = CG_LerpValues(p->radius.initial, p->radius.final, CG_CalculateTimeFrac(p->birthTime, p->lifeTime, p->radius.delay));
 
-  re.shaderTime = p->birthTime / 1000.0f;
+  if (intShaderTime)
+  {
+    re.u.intShaderTime = p->birthTime;
+  }
+  else
+  {
+    re.u.shaderTime = p->birthTime / 1000.0f;
+  }
 
   if (bp->numFrames) //shader based
   {
@@ -2639,7 +2646,14 @@ CG_RenderParticle(particle_t *p)
   //FIXME
   if (re.reType == RT_MODEL || re.renderfx & RF_THIRD_PERSON)
   {
-    trap_R_AddRefEntityToScene(&re);
+    if (intShaderTime)
+    {
+      trap_R_AddRefEntityToScene2(&re);
+    }
+    else
+    {
+      trap_R_AddRefEntityToScene(&re);
+    }
   }
   else
   {

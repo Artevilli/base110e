@@ -507,7 +507,7 @@ static void CG_Missile( centity_t *cent )
 
     // spin as it moves
     if( es->pos.trType != TR_STATIONARY && wim->missileRotates )
-      RotateAroundDirection( ent.axis, cg.time / 4 );
+      RotateAroundDirection( ent.axis, (cg.time % TMOD_004) / 4.0 );
     else
       RotateAroundDirection( ent.axis, es->time );
 
@@ -518,13 +518,13 @@ static void CG_Missile( centity_t *cent )
       if( wim->missileAnimLooping )
       {
         ent.frame = wim->missileAnimStartFrame +
-          (int)( ( timeSinceStart / 1000.0f ) * wim->missileAnimFrameRate ) %
+          (int)( ( (timeSinceStart % TMOD_1000) / 1000.0f ) * wim->missileAnimFrameRate ) %
           wim->missileAnimNumFrames;
       }
       else
       {
         ent.frame = wim->missileAnimStartFrame +
-          (int)( ( timeSinceStart / 1000.0f ) * wim->missileAnimFrameRate );
+          (int)( ( (timeSinceStart % TMOD_1000) / 1000.0f ) * wim->missileAnimFrameRate );
 
         if( ent.frame > ( wim->missileAnimStartFrame + wim->missileAnimNumFrames ) )
           ent.frame = wim->missileAnimStartFrame + wim->missileAnimNumFrames;

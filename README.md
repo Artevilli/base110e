@@ -6,6 +6,7 @@ Unofficial Tremulous 1.1.0 gamecode patch
 
  * new toolchain used (optimized q3lcc and q3asm)
  * upstream security fixes
+ * floatfix
  * unlagged weapons
  * improved prediction
  * weapon reload fix
