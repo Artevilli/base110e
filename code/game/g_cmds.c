@@ -976,7 +976,7 @@ ValidVoteCommand(int clientNum, char *command)
         " g_warmup <seconds>, g_warmupMode <0|1|2>, g_doWarmup <0|1>\n"
         " g_forceAutoSelect <0|1> g_teamForceBalance <0|1>\n"
         " g_suddenDeathMode <0|1|2>, g_suddenDeathTime <minutes>\n"
-        " sudden_death, random_map.\n\"");
+        " random_map.\n\"");
     return qfalse;
   }
 
