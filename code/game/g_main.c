@@ -2400,7 +2400,7 @@ static void G_RunFrame( int levelTime )
     //run missiles
     for(i = 0;i < numMissiles;i++)
     {
-      G_RunMissile( missiles[ i ] );
+      G_RunMissile(missiles[i]);
     }
 
     //unlagged
