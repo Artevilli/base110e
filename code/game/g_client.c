@@ -1450,6 +1450,7 @@ ClientSpawn(gentity_t *ent, gentity_t *spawn, vec3_t origin, vec3_t angles)
 
   //Com_Printf("client->pers->pclass = %i\n", client->pers.classSelection);
 
+  //clear entity values
   ent->s.groundEntityNum = ENTITYNUM_NONE;
   client = &level.clients[index];
   ent->takedamage = qtrue;
@@ -1496,7 +1497,6 @@ ClientSpawn(gentity_t *ent, gentity_t *spawn, vec3_t origin, vec3_t angles)
     client->pers.maxHealth = client->ps.stats[STAT_MAX_HEALTH] = 100;
   }
 
-  //clear entity values
   if (client->pers.classSelection == PCL_HUMAN)
   {
     BG_AddWeaponToInventory(WP_BLASTER, client->ps.stats);
