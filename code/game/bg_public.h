@@ -247,7 +247,7 @@ typedef enum
 #define SS_WALLCLIMBINGCEILING  0x00000002
 #define SS_CREEPSLOWED          0x00000004
 #define SS_SPEEDBOOST           0x00000008
-#define SS_INFESTING            0x00000010
+//#define SS_INFESTING            0x00000010
 #define SS_GRABBED              0x00000020
 #define SS_BLOBLOCKED           0x00000040
 #define SS_POISONED             0x00000080

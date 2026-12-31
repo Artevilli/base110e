@@ -526,11 +526,6 @@ Cmd_Kill_f(gentity_t *ent)
     return;
   }
 
-  if (ent->client->ps.stats[STAT_STATE] & SS_INFESTING)
-  {
-    return;
-  }
-
   if (ent->client->ps.stats[STAT_STATE] & SS_HOVELING)
   {
     trap_SendServerCommand(ent - g_entities, "print \"Leave the hovel first (use your destroy key)\n\"");
@@ -1667,7 +1662,7 @@ Cmd_Class_f(gentity_t *ent)
     return;
   }
 
-  if (ent->client->pers.teamSelection == PTE_ALIENS && !(ent->client->ps.stats[STAT_STATE] & SS_INFESTING) && !(ent->client->ps.stats[STAT_STATE] & SS_HOVELING))
+  if (ent->client->pers.teamSelection == PTE_ALIENS && !(ent->client->ps.stats[STAT_STATE] & SS_HOVELING))
   {
     if (newClass == PCL_NONE)
     {
@@ -1802,46 +1797,43 @@ Cmd_Destroy_f(gentity_t *ent, qbool deconstruct)
     G_Damage(ent->client->hovel, ent, ent, forward, ent->s.origin, 10000, 0, MOD_SUICIDE);
   }
 
-  if (!(ent->client->ps.stats[STAT_STATE] & SS_INFESTING))
+  AngleVectors(ent->client->ps.viewangles, forward, NULL, NULL);
+  VectorMA(ent->client->ps.origin, 100, forward, end);
+
+  trap_Trace(&tr, ent->client->ps.origin, NULL, NULL, end, ent->s.number, MASK_PLAYERSOLID);
+  traceEnt = &g_entities[tr.entityNum];
+
+  if (tr.fraction < 1.0f && (traceEnt->s.eType == ET_BUILDABLE) && (traceEnt->biteam == ent->client->pers.teamSelection) && ((ent->client->ps.weapon >= WP_ABUILD) && (ent->client->ps.weapon <= WP_HBUILD)))
   {
-    AngleVectors(ent->client->ps.viewangles, forward, NULL, NULL);
-    VectorMA(ent->client->ps.origin, 100, forward, end);
-
-    trap_Trace(&tr, ent->client->ps.origin, NULL, NULL, end, ent->s.number, MASK_PLAYERSOLID);
-    traceEnt = &g_entities[tr.entityNum];
-
-    if (tr.fraction < 1.0f && (traceEnt->s.eType == ET_BUILDABLE) && (traceEnt->biteam == ent->client->pers.teamSelection) && ((ent->client->ps.weapon >= WP_ABUILD) && (ent->client->ps.weapon <= WP_HBUILD)))
+    //Don't allow destruction of hovel with granger inside
+    if (traceEnt->s.modelindex == BA_A_HOVEL && traceEnt->active)
     {
-      //Don't allow destruction of hovel with granger inside
-      if (traceEnt->s.modelindex == BA_A_HOVEL && traceEnt->active)
-      {
-        return;
-      }
-
-      //Don't allow destruction of buildables that cannot be rebuilt
-      if (level.suddenDeath == qtrue && traceEnt->health > 0 && ((g_suddenDeathMode.integer == SDMODE_SELECTIVE && !BG_FindReplaceableTestForBuildable(traceEnt->s.modelindex)) || (g_suddenDeathMode.integer == SDMODE_BP && BG_FindBuildPointsForBuildable(traceEnt->s.modelindex)) || g_suddenDeathMode.integer == SDMODE_NO_BUILD))
-      {
-        trap_SendServerCommand(ent - g_entities, "print \"During Sudden Death you can only decon buildings that can be rebuilt\n\"");
-        return;
-      }
-
-      if (ent->client->ps.stats[STAT_MISC] > 0)
-      {
-        G_AddEvent(ent, EV_BUILD_DELAY, ent->client->ps.clientNum);
-        return;
-      }
-
-      if (!deconstruct)
-      {
-        G_Damage(traceEnt, ent, ent, forward, tr.endpos, 10000, 0, MOD_SUICIDE);
-      }
-      else
-      {
-        G_FreeEntity(traceEnt);
-      }
-
-      ent->client->ps.stats[STAT_MISC] += BG_FindBuildDelayForWeapon(ent->s.weapon) >> 2;
+      return;
     }
+
+    //Don't allow destruction of buildables that cannot be rebuilt
+    if (level.suddenDeath == qtrue && traceEnt->health > 0 && ((g_suddenDeathMode.integer == SDMODE_SELECTIVE && !BG_FindReplaceableTestForBuildable(traceEnt->s.modelindex)) || (g_suddenDeathMode.integer == SDMODE_BP && BG_FindBuildPointsForBuildable(traceEnt->s.modelindex)) || g_suddenDeathMode.integer == SDMODE_NO_BUILD))
+    {
+      trap_SendServerCommand(ent - g_entities, "print \"During Sudden Death you can only decon buildings that can be rebuilt\n\"");
+      return;
+    }
+
+    if (ent->client->ps.stats[STAT_MISC] > 0)
+    {
+      G_AddEvent(ent, EV_BUILD_DELAY, ent->client->ps.clientNum);
+      return;
+    }
+
+    if (!deconstruct)
+    {
+      G_Damage(traceEnt, ent, ent, forward, tr.endpos, 10000, 0, MOD_SUICIDE);
+    }
+    else
+    {
+      G_FreeEntity(traceEnt);
+    }
+
+    ent->client->ps.stats[STAT_MISC] += BG_FindBuildDelayForWeapon(ent->s.weapon) >> 2;
   }
 }
 
@@ -2405,7 +2397,7 @@ Cmd_Build_f(gentity_t *ent)
 
   team = ent->client->ps.stats[STAT_PTEAM];
 
-  if (buildable != BA_NONE && ((1 << ent->client->ps.weapon) & BG_FindBuildWeaponForBuildable(buildable)) && !(ent->client->ps.stats[STAT_STATE] & SS_INFESTING) && !(ent->client->ps.stats[STAT_STATE] & SS_HOVELING) && BG_BuildableIsAllowed(buildable) && ((team == PTE_ALIENS && BG_FindStagesForBuildable(buildable, g_alienStage.integer)) || (team == PTE_HUMANS && BG_FindStagesForBuildable(buildable, g_humanStage.integer))))
+  if (buildable != BA_NONE && ((1 << ent->client->ps.weapon) & BG_FindBuildWeaponForBuildable(buildable)) && !(ent->client->ps.stats[STAT_STATE] & SS_HOVELING) && BG_BuildableIsAllowed(buildable) && ((team == PTE_ALIENS && BG_FindStagesForBuildable(buildable, g_alienStage.integer)) || (team == PTE_HUMANS && BG_FindStagesForBuildable(buildable, g_humanStage.integer))))
   {
     dist = BG_FindBuildDistForClass(ent->client->ps.stats[STAT_PCLASS]);
 
