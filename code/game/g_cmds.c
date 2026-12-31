@@ -2441,6 +2441,11 @@ Cmd_Build_f(gentity_t *ent)
         break;
 
       case
+      IBE_HOVEL:
+        G_TriggerMenu(ent->client->ps.clientNum, MN_A_HOVEL);
+        break;
+
+      case
       IBE_OVERMIND:
         G_TriggerMenu(ent->client->ps.clientNum, MN_A_OVERMIND);
         break;
