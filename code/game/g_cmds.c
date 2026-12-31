@@ -573,12 +573,20 @@ G_ChangeTeam(gentity_t *ent, pTeam_t newTeam)
     if (oldTeam == PTE_ALIENS)
     {
       G_RemoveFromSpawnQueue(&level.alienSpawnQueue, ent->client->ps.clientNum);
-      ent->client->pers.credit = ent->client->pers.credit * HUMAN_MAX_CREDITS / ALIEN_MAX_KILLS;
     }
     else if (oldTeam == PTE_HUMANS)
     {
       G_RemoveFromSpawnQueue(&level.humanSpawnQueue, ent->client->ps.clientNum);
+    }
+
+    if (oldTeam == PTE_HUMANS)
+    {
       ent->client->pers.credit = ent->client->pers.credit * ALIEN_MAX_KILLS / HUMAN_MAX_CREDITS;
+    }
+
+    if (newTeam == PTE_HUMANS)
+    {
+      ent->client->pers.credit = ent->client->pers.credit * HUMAN_MAX_CREDITS / ALIEN_MAX_KILLS;
     }
 
     ent->client->pers.classSelection = PCL_NONE;
