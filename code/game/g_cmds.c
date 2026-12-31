@@ -581,12 +581,12 @@ G_ChangeTeam(gentity_t *ent, pTeam_t newTeam)
 
     if (oldTeam == PTE_HUMANS)
     {
-      ent->client->pers.credit = ent->client->pers.credit * ALIEN_MAX_KILLS / HUMAN_MAX_CREDITS;
+      ent->client->pers.credit = ent->client->pers.credit * FREEKILL_ALIEN / FREEKILL_HUMAN;
     }
 
     if (newTeam == PTE_HUMANS)
     {
-      ent->client->pers.credit = ent->client->pers.credit * HUMAN_MAX_CREDITS / ALIEN_MAX_KILLS;
+      ent->client->pers.credit = ent->client->pers.credit * FREEKILL_HUMAN / FREEKILL_ALIEN;
     }
 
     ent->client->pers.classSelection = PCL_NONE;
